@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: 'unsafe-inline' data: blob:; connect-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>PHUCK QR — CnF Works</title>
+<style>/*{{CSS}}*/</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="masthead">
+    <div class="brand">
+      <div class="wordmark" id="wordmark">Phuck <span class="qr">QR</span></div>
+      <div class="tagline" id="tagline">codes that don't expire.<br><b>data that never leaves the machine.</b></div>
+    </div>
+    <div class="mast-right">
+      <div class="mode-switch" role="group" aria-label="Presentation mode">
+        <button id="officeMode" type="button" aria-pressed="false">Office</button>
+        <button id="homeMode" type="button" aria-pressed="true">Home</button>
+      </div>
+      <div class="credit">CnF Works © 2026 · <a href="https://cnfworks.com" target="_blank" rel="noopener">CnFWorks.com</a></div>
+    </div>
+  </header>
+  <div class="rule"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true"  data-tab="studio">Studio</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="projects">Projects</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="batch">Batch</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="decode">Decode</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="relay">Never Expires</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="about">About</button>
+  </nav>
+
+  <!-- ================= STUDIO ================= -->
+  <section class="panel" id="panel-studio" role="tabpanel">
+    <div class="studio">
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="n">1</span> What's in the code</div>
+          <div class="types" id="typeGrid"></div>
+          <div id="typeForm"></div>
+        </div>
+
+        <details class="fold" id="foldStyle">
+          <summary>2 · Look</summary>
+          <div class="fold-body">
+            <div class="grid2">
+              <div>
+                <label>Code colour</label>
+                <div class="color-row"><input type="color" id="fg" value="#000000"><input type="text" id="fgHex" value="#000000" spellcheck="false"></div>
+              </div>
+              <div>
+                <label>Background</label>
+                <div class="color-row"><input type="color" id="bg" value="#ffffff"><input type="text" id="bgHex" value="#ffffff" spellcheck="false"></div>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="transparent"> Transparent background (PNG &amp; SVG)</label>
+            <div class="grid2">
+              <div>
+                <label>Gradient</label>
+                <select id="gradient">
+                  <option value="none">Solid colour</option>
+                  <option value="horizontal">Left → right</option>
+                  <option value="vertical">Top → bottom</option>
+                  <option value="diagonal">Diagonal</option>
+                </select>
+              </div>
+              <div>
+                <label>Gradient end</label>
+                <div class="color-row"><input type="color" id="gradientTo" value="#19e5ff"><input type="text" id="gradientToHex" value="#19E5FF" spellcheck="false"></div>
+              </div>
+            </div>
+            <div class="hint" id="gradientHint">Gradients are re-scanned before export. PNG and SVG preserve them; PDF uses the first colour for dependable print output.</div>
+
+            <label>Module shape</label>
+            <div class="seg" id="segModule">
+              <button data-v="square" aria-pressed="true">Square</button>
+              <button data-v="rounded" aria-pressed="false">Rounded</button>
+              <button data-v="dots" aria-pressed="false">Dots</button>
+            </div>
+
+            <label>Corner eyes</label>
+            <div class="seg" id="segEye">
+              <button data-v="square" aria-pressed="true">Square</button>
+              <button data-v="rounded" aria-pressed="false">Rounded</button>
+              <button data-v="circle" aria-pressed="false">Circle</button>
+            </div>
+
+            <div class="grid2">
+              <div>
+                <label>Eye colour</label>
+                <div class="color-row"><input type="color" id="eyeColor" value="#000000"><input type="text" id="eyeHex" value="#000000" spellcheck="false"></div>
+              </div>
+              <div>
+                <label>Frame</label>
+                <select id="frame">
+                  <option value="none">None</option>
+                  <option value="plate">Rounded plate</option>
+                  <option value="banner">Banner + caption</option>
+                  <option value="pill">Pill caption</option>
+                </select>
+              </div>
+            </div>
+
+            <label for="caption">Caption</label>
+            <input type="text" id="caption" placeholder="SCAN ME" maxlength="48">
+
+            <label>Centre logo</label>
+            <div class="btn-row">
+              <button class="btn ghost" id="logoPick">Choose image…</button>
+              <button class="btn ghost" id="logoClear" disabled>Remove</button>
+            </div>
+            <input type="file" id="logoFile" accept="image/*" class="sr">
+            <div class="hint" id="logoHint">PNG, JPG or SVG. Error correction jumps to <b>H</b> automatically, and the export is
+              re-scanned to prove the logo didn't kill the code.</div>
+            <label>Logo size</label>
+            <div class="range-row"><input type="range" id="logoSize" min="8" max="30" value="18" step="1"><span class="range-val" id="logoSizeVal">18%</span></div>
+          </div>
+        </details>
+
+        <details class="fold" id="foldTech">
+          <summary>3 · Print &amp; precision</summary>
+          <div class="fold-body">
+            <label>Error correction</label>
+            <div class="seg" id="segEc">
+              <button data-v="L" aria-pressed="false">L · 7%</button>
+              <button data-v="M" aria-pressed="true">M · 15%</button>
+              <button data-v="Q" aria-pressed="false">Q · 25%</button>
+              <button data-v="H" aria-pressed="false">H · 30%</button>
+            </div>
+            <div class="hint">How much of the code can be scratched, wet or covered and still read. <b>H</b> for stickers,
+              anything outdoors, or any code with a logo.</div>
+
+            <label>Quiet zone</label>
+            <div class="range-row"><input type="range" id="margin" min="0" max="10" value="4" step="1"><span class="range-val" id="marginVal">4 mod</span></div>
+            <div class="hint">The blank border. Below <b>4</b> some scanners get confused; below 2 many refuse outright.</div>
+
+            <div class="grid2">
+              <div>
+                <label>PNG size</label>
+                <div class="range-row"><input type="range" id="exportPx" min="300" max="4000" value="1500" step="100"><span class="range-val" id="exportPxVal">1500 px</span></div>
+              </div>
+              <div>
+                <label>Printed width</label>
+                <div class="range-row"><input type="range" id="printMm" min="10" max="200" value="40" step="1"><span class="range-val" id="printMmVal">40 mm</span></div>
+              </div>
+            </div>
+            <div class="hint" id="dpiHint"></div>
+          </div>
+        </details>
+
+        <details class="fold" id="foldRaw">
+          <summary>Raw payload</summary>
+          <div class="fold-body">
+            <textarea id="rawOut" class="mono" readonly rows="4"></textarea>
+            <div class="btn-row" style="margin-top:11px">
+              <button class="btn ghost" id="copyRaw">Copy payload</button>
+              <button class="btn ghost" id="editRaw">Edit by hand</button>
+            </div>
+            <div class="hint">This exact string is what gets encoded. Nothing else. No shortener, no redirect, no server.</div>
+          </div>
+        </details>
+      </div>
+
+      <!-- stage -->
+      <div class="stage-col">
+        <div class="stage">
+          <div class="plate"><canvas id="stageCanvas" width="312" height="312"></canvas></div>
+          <div class="verdict busy" id="verdict"><span class="dot"></span><span id="verdictText">Waiting…</span><span class="sub" id="verdictSub"></span></div>
+          <div class="stats">
+            <div class="stat"><div class="v" id="stVersion">—</div><div class="k">Version</div></div>
+            <div class="stat"><div class="v" id="stModules">—</div><div class="k">Modules</div></div>
+            <div class="stat"><div class="v" id="stBytes">—</div><div class="k">Bytes</div></div>
+            <div class="stat"><div class="v" id="stEc">M</div><div class="k">EC</div></div>
+          </div>
+          <div class="exports">
+            <button class="btn green" id="savePng">PNG</button>
+            <button class="btn" id="saveSvg">SVG</button>
+            <button class="btn purple" id="savePdf">PDF</button>
+            <button class="btn ghost" id="copyPng">Copy</button>
+            <button class="btn pink full" id="saveSheet">Sticker sheet PDF</button>
+          </div>
+          <div class="talk" id="talk"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROJECTS ================= -->
+  <section class="panel" id="panel-projects" role="tabpanel" hidden>
+    <div class="studio">
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="n">★</span> Keep the good ones</div>
+          <label for="projectName">Project name</label>
+          <input type="text" id="projectName" maxlength="80" placeholder="Summer flyer — final final">
+          <div class="btn-row" style="margin-top:16px">
+            <button class="btn green" id="projectSave">Save current project</button>
+            <button class="btn ghost" id="projectExport">Download project file</button>
+          </div>
+          <div class="hint">Projects stay in this browser on this Mac. Download a <code>.phuckqr</code> file to back one up, move it, or send it to somebody else.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Bring one back</div>
+          <div class="drop" id="projectDrop">
+            <div class="big">Drop a project file</div>
+            <div>or click to choose one</div>
+          </div>
+          <input type="file" id="projectFile" accept=".phuckqr,.json,application/json" class="sr">
+          <div class="hint">Only import project files you trust. They contain settings and may include the logo image you chose.</div>
+        </div>
+      </div>
+      <div class="stage-col">
+        <div class="card">
+          <div class="card-title">Saved on this Mac</div>
+          <div class="project-list" id="projectList"></div>
+          <div class="hint" id="projectStatus">Nothing saved yet. Make something worth keeping.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent activity</div>
+          <label class="check"><input type="checkbox" id="historyEnabled" checked> Remember created and decoded codes on this Mac</label>
+          <div class="btn-row" style="margin:12px 0"><button class="btn ghost" id="historyClear">Clear activity</button></div>
+          <div class="history-list" id="historyList"></div>
+          <div class="hint" id="historyStatus">Local only. This can include sensitive QR contents, including Wi-Fi credentials.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BATCH ================= -->
+  <section class="panel" id="panel-batch" role="tabpanel" hidden>
+    <div class="studio">
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="n">1</span> Feed it a list</div>
+          <label>One code per line — or drop a CSV</label>
+          <textarea id="batchIn" class="mono" rows="9" placeholder="https://crackodileandfriends.com
+https://cnfworks.com
+WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
+          <div class="hint">CSV with headers? Use <code>name,payload</code> — <b>name</b> becomes the filename and caption,
+            <b>payload</b> gets encoded. A single column works too.</div>
+          <div class="drop" id="batchDrop" style="margin-top:14px">
+            <div class="big">Drop a CSV or TXT</div>
+            <div>or click to choose a file</div>
+          </div>
+          <input type="file" id="batchFile" accept=".csv,.txt,text/csv,text/plain" class="sr">
+          <label class="check"><input type="checkbox" id="batchCaption" checked> Print each name under its code</label>
+          <label class="check"><input type="checkbox" id="batchSvg" checked> Include SVG alongside every PNG</label>
+          <label class="check"><input type="checkbox" id="batchSheet" checked> Add a contact-sheet PDF</label>
+          <div class="btn-row" style="margin-top:16px">
+            <button class="btn green" id="batchRun">Build the ZIP</button>
+            <button class="btn ghost" id="batchClear">Clear</button>
+          </div>
+          <div class="bar"><i id="batchBar"></i></div>
+          <div class="log" id="batchLog">Nothing running. The style settings from the Studio tab apply to every code.</div>
+        </div>
+      </div>
+      <div class="stage-col">
+        <div class="card">
+          <div class="card-title">How this beats the web toys</div>
+          <div class="prose" style="font-size:13px">
+            <p>Every code is generated <strong>and verified</strong> right here. Anything that fails to scan back is listed
+              as a failure instead of being quietly dropped in your ZIP.</p>
+            <p>Ten codes or ten thousand — same speed rules, no row limit, no "upgrade to unlock bulk", no upload.</p>
+            <p>The whole batch uses the colours, shape, eyes, logo and quiet zone you set in <strong>Studio</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DECODE ================= -->
+  <section class="panel" id="panel-decode" role="tabpanel" hidden>
+    <div class="studio">
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="n">1</span> Read a code back</div>
+          <div class="drop" id="decDrop">
+            <div class="big">Drop a QR image</div>
+            <div>PNG, JPG, GIF, WebP — or click to choose · or just paste with ⌘V</div>
+          </div>
+          <input type="file" id="decFile" accept="image/*" class="sr">
+          <div id="decResult"></div>
+        </div>
+      </div>
+      <div class="stage-col">
+        <div class="card">
+          <div class="card-title">Why bother</div>
+          <div class="prose" style="font-size:13px">
+            <p>Before you print two thousand stickers, check the artwork your designer sent back actually still scans
+              after they "cleaned it up".</p>
+            <p>And when a code turns up on a flyer, a parking meter or a random poster, read where it really goes
+              <strong>before</strong> your phone opens it.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RELAY ================= -->
+  <section class="panel" id="panel-relay" role="tabpanel" hidden>
+    <div class="studio">
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="n">1</span> Editable after printing — without renting it</div>
+          <div class="prose" style="font-size:13.5px;margin-bottom:4px">
+            <p>The paid tools' one real trick is the <strong>dynamic code</strong>: change where it points after it's
+              printed. They do it by pointing the code at <em>their</em> server, which is exactly why the code dies the
+              day you stop paying.</p>
+            <p>Do it yourself. Point the code at a page on a domain <strong>you</strong> control, and this tab writes that
+              page for you. Change the destination later by editing one line. Nobody can switch it off.</p>
+          </div>
+          <label for="relayUrl">The address you'll print (a page you control)</label>
+          <input type="url" id="relayUrl" placeholder="https://cnfworks.com/go/summer" value="https://cnfworks.com/go/summer">
+          <label for="relayTarget">Where it should send people today</label>
+          <input type="url" id="relayTarget" placeholder="https://cnfworks.com/summer-sale" value="https://cnfworks.com/summer-sale">
+          <div class="btn-row" style="margin-top:16px">
+            <button class="btn green" id="relayMake">Download index.html</button>
+            <button class="btn ghost" id="relayToStudio">Send the printed address to Studio</button>
+          </div>
+          <div class="hint">Upload that file to your host at the printed address. Free hosts work fine — GitHub Pages,
+            Neocities, Cloudflare Pages, or the site you already pay for.</div>
+        </div>
+      </div>
+      <div class="stage-col">
+        <div class="card">
+          <div class="card-title">The honest trade</div>
+          <div class="prose" style="font-size:13px">
+            <p><strong>You get:</strong> change the destination forever, no subscription, no expiry, no middleman
+              reading your scans.</p>
+            <p><strong>You give up:</strong> scan counts and heat maps. Those need someone logging every person who
+              scans, and that isn't a thing this app is going to do to you or to them.</p>
+            <p>Want the code to work even if your host vanishes? Don't use this — encode the destination directly in the
+              Studio tab. That code outlives everybody.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section class="panel" id="panel-about" role="tabpanel" hidden>
+    <div class="card">
+      <div class="prose">
+        <h3>What this is</h3>
+        <p><strong class="pname">PHUCK QR</strong> is a QR code factory that runs entirely on your machine. One HTML file. No account,
+          no upload, no network call, no watermark, no expiry, no "3 free codes this month". Open it on a plane and it
+          works exactly the same.</p>
+        <p>Everything you type is encoded straight into the pixels. There is no server in the middle, because there is
+          no server at all.</p>
+
+        <h3>Scan-verified export</h3>
+        <p>This is the part the paid tools won't do. Every code is <strong>decoded back out of the finished image</strong>
+          before you're allowed to save it. Logo too big, contrast too weak, dots too round, quiet zone too tight — all
+          the ways a pretty QR code quietly stops working — get caught here instead of on a thousand printed stickers.</p>
+
+        <h3>Where it wins</h3>
+        <table class="cmp">
+          <tr><th>What they charge for</th><th>What you get</th></tr>
+          <tr><td>"Upgrade for SVG / no watermark"</td><td>Free, clean, vector</td></tr>
+          <tr><td>"Upgrade for vCard, Wi-Fi, logo"</td><td>All of it, plus logo &amp; frames</td></tr>
+          <tr><td>Codes expire unless you pay</td><td>Static codes last forever</td></tr>
+          <tr><td>They host your destination</td><td>The destination is in the pixels</td></tr>
+          <tr><td>Bulk locked behind a plan</td><td>Unlimited batch to a ZIP</td></tr>
+          <tr><td>Your scans are their data</td><td>Nothing leaves the machine</td></tr>
+        </table>
+
+        <h3>Keyboard</h3>
+        <p><code>⌘S</code> PNG · <code>⌘⇧S</code> SVG · <code>⌘P</code> PDF · <code>⌘V</code> paste an image into Decode.</p>
+
+        <h3>Credits &amp; licences</h3>
+        <p><span class="pname">PHUCK QR</span> is MIT licensed. It bundles <strong>qrcode-generator</strong> by Kazuhiko Arase (MIT) for encoding and
+          <strong>jsQR</strong> by Cosmo Wolfe (Apache-2.0) for verification. House fonts are <strong>Titan One</strong>
+          (Rodrigo Fuenzalida), <strong>Caveat</strong> (The Caveat Project Authors) and <strong>Archivo</strong>
+          (Omnibus-Type), all under the SIL Open Font License 1.1 and embedded directly in this file.</p>
+        <p>QR Code is a registered trademark of DENSO WAVE INCORPORATED. CnF Works is not affiliated with, endorsed by,
+          or connected to Denso Wave.</p>
+        <p>Lives beside <strong class="sib-pdf">Phuck PDF</strong> and <strong class="sib-heic">Phuck HEIC</strong> in the CnF Works family of free
+          tools for the file formats that get in the way.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span class="mk">CnF Works © 2026</span>
+    <span>·</span><span id="verLine">Phuck QR v{{VERSION}}</span>
+    <span>·</span><span>offline · no accounts · no expiry · MIT</span>
+    <span style="margin-left:auto" id="netStatus">no network calls made</span>
+  </div>
+</div>
+
+<canvas id="workCanvas" class="sr"></canvas>
+<script>/*{{VENDOR}}*/</script>
+<script>/*{{APP}}*/</script>
+</body>
+</html>

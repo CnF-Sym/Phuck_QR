@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleDisplayName</key><string>PhuckQR</string>
+  <key>CFBundleExecutable</key><string>PhuckQR</string>
+  <key>CFBundleIdentifier</key><string>com.cnfworks.phuckqr</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>PhuckQR</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <!-- Overwritten from ../VERSION by build_macos_app.sh. Keep in step anyway. -->
+  <key>CFBundleShortVersionString</key><string>1.4.0</string>
+  <key>CFBundleVersion</key><string>140</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>CFBundleDocumentTypes</key>
+  <array><dict>
+    <key>CFBundleTypeName</key><string>PhuckQR Project</string>
+    <key>CFBundleTypeExtensions</key><array><string>phuckqr</string></array>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+  </dict></array>
+</dict>
+</plist>

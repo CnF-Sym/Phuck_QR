@@ -1,0 +1,21 @@
+# PhuckQR — CnF Works
+
+# macOS and editor noise
+.DS_Store
+Icon?
+node_modules/
+
+# Build output. PhuckQR.html IS committed (it is the product); dist/ is not.
+dist/
+*.dmg
+*.zip
+*.iconset/
+
+# Local notes
+AGENTS.md
+CLAUDE.md
+
+# Font purchase receipts and proofs of licence stay local.
+# The shipped faces themselves are OFL/Apache-2.0 and ARE committed, so a
+# clean clone builds a byte-identical PhuckQR.html.
+fonts/_licences-and-receipts/

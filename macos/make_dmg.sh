@@ -1,0 +1,22 @@
+#!/bin/bash
+# Makes a drag-to-Applications DMG. Optional notarization uses your existing keychain profile.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="$ROOT/dist/PhuckQR.app"
+VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+DMG="$ROOT/dist/PhuckQR-$VERSION.dmg"
+
+"$ROOT/macos/build_macos_app.sh"
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/phuckqr-dmg.XXXXXX")"
+trap 'rm -rf "$STAGE"' EXIT
+cp -R "$APP" "$STAGE/PhuckQR.app"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname "PhuckQR" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+
+if [ -n "${NOTARY_PROFILE:-}" ]; then
+  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$DMG"
+  xcrun stapler validate "$DMG"
+fi
+shasum -a 256 "$DMG" > "$DMG.sha256"
+echo "Release files: $DMG and $DMG.sha256"
