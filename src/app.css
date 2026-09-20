@@ -6,6 +6,8 @@
 /* House fonts. build.js inlines these as data: URIs so the single file really
    is self-contained -- relative paths broke the moment anyone emailed it, and
    Chrome blocks cross-file font loads over file:// regardless. */
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 @font-face{font-family:'Titan One';src:url('fonts/TitanOne-Regular.ttf') format('truetype');font-display:swap}
 @font-face{font-family:'Caveat';src:url('fonts/Caveat-SemiBold.ttf') format('truetype');font-display:swap}
 @font-face{font-family:'Archivo';src:url('fonts/Archivo-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
@@ -50,12 +52,14 @@ body{
 button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--cyan)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 
 .shell{max-width:1340px;margin:0 auto;padding:22px 22px 60px}
 
 /* ---------- header ---------------------------------------------------- */
 .masthead{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:6px}
 .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand-art{width:52px;height:52px;object-fit:contain;object-position:center;align-self:center;filter:drop-shadow(0 0 10px rgba(25,229,255,.2))}
 .wordmark{
   font-family:var(--display);font-size:clamp(38px,4.6vw,60px);line-height:1;letter-spacing:0;
   text-transform:uppercase;color:var(--text);
@@ -80,6 +84,8 @@ a{color:var(--cyan)}
 body[data-mode="office"]{--bg:#f3f6fb;--void:#f8fafc;--panel:#fff;--panel-2:#eef3f9;--field:#f8fafc;--border:rgba(24,48,82,.14);--border-2:rgba(24,48,82,.25);--text:#17233a;--muted:#52647b;--dim:#7b899b;--cyan:#2563eb;--pink:#be123c;--green:#0f766e;--amber:#b45309;--purple:#6d28d9}
 body[data-mode="office"]{background:#f3f6fb;background-image:linear-gradient(150deg,#fff 0%,#f3f6fb 62%,#eaf0f8 100%)}
 body[data-mode="office"] .wordmark{text-shadow:none}
+/* Office mode deliberately removes the loud logo from shared-screen view. */
+body[data-mode="office"] .brand-art{display:none}
 body[data-mode="office"] .mode-switch button[aria-pressed="true"]{background:var(--cyan);box-shadow:none}
 body[data-mode="office"] .tab[aria-selected="true"]{color:#fff;box-shadow:none}
 /* Ghost buttons are excluded here: this blanket rule out-specifies
@@ -190,6 +196,12 @@ input[type=color]{width:44px;height:34px;border:1px solid var(--border-2);border
 /* ---------- stage ----------------------------------------------------- */
 .stage-col{position:sticky;top:22px;display:flex;flex-direction:column;gap:14px}
 @media(max-width:1080px){.stage-col{position:static}}
+@media(max-width:640px){
+  .shell{padding:15px 13px 36px}.masthead{align-items:flex-start;gap:12px}.brand{gap:4px}.brand-art{width:40px;height:40px}.tagline{width:100%;padding:0;font-size:17px}
+  .mast-right{margin-left:0;align-items:flex-start;text-align:left}.credit{font-size:10px;letter-spacing:1.1px}.tabs{gap:6px;margin-bottom:13px}
+  .tab{flex:1 1 calc(50% - 6px);padding:10px 7px 8px;font-size:12px;letter-spacing:1px}.card,.stage{padding:14px}.fold-body{padding:0 14px 14px}
+  .stats{gap:5px}.stat .v{font-size:12px}.stat .k{font-size:8px}.exports{gap:7px}.exports .btn{font-size:12px}.plate{padding:12px}
+}
 .stage{
   background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:18px;
   display:flex;flex-direction:column;align-items:center;gap:14px;

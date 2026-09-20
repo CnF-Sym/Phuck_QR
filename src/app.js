@@ -1,5 +1,5 @@
 /* =============================================================================
-   PHUCK QR — CnF Works © 2026
+   Phuck QR — CnF Works © 2026
    Offline QR studio. One geometry model, three renderers (canvas / SVG / PDF),
    every export decoded back before it saves.
    ========================================================================== */
@@ -14,6 +14,17 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const KAPPA = 0.5522847498307936;
+const MAX_PROJECT_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 20 * 1024 * 1024;
+const MAX_BATCH_BYTES = 2 * 1024 * 1024;
+const SAFE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+function announce(message) { const el = $('appNotice'); if (el) el.textContent = message; }
+function isSafeImageFile(file) { return !!file && SAFE_IMAGE_TYPES.has(String(file.type || '').toLowerCase()) && file.size > 0 && file.size <= MAX_IMAGE_BYTES; }
+function validWebUrl(raw) {
+  try { const u = new URL(String(raw || '').trim()); return ['http:', 'https:'].includes(u.protocol) ? u : null; }
+  catch (e) { return null; }
+}
 
 /* ---------- config (best effort; the app works fine without storage) ------ */
 const CFG_KEY = 'phuckqr.config.v1';
@@ -24,9 +35,13 @@ let CFG = {
   presentationMode: 'home', trashTalk: true, fg: '#000000', bg: '#ffffff', eyeColor: '#000000',
   module: 'square', eye: 'square', ec: 'M', margin: 4, exportPx: 1500,
   printMm: 40, frame: 'none', logoSize: 18, transparent: false,
-  gradient: 'none', gradientTo: '#19e5ff', historyEnabled: true
+  gradient: 'none', gradientTo: '#19e5ff', historyEnabled: false, privateSession: false
 };
-try { const s = localStorage.getItem(CFG_KEY); if (s) Object.assign(CFG, JSON.parse(s)); } catch (e) {}
+function mergeKnownConfig(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+  for (const key of Object.keys(CFG)) if (Object.prototype.hasOwnProperty.call(raw, key)) CFG[key] = raw[key];
+}
+try { const s = localStorage.getItem(CFG_KEY); if (s) mergeKnownConfig(JSON.parse(s)); } catch (e) {}
 // Keep existing installations' cab-driver choice when upgrading to Office/Home.
 if (!['office', 'home'].includes(CFG.presentationMode)) CFG.presentationMode = CFG.trashTalk === false ? 'office' : 'home';
 CFG.trashTalk = CFG.presentationMode === 'home';
@@ -35,13 +50,18 @@ function saveCfg() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }, 400);
 }
+function privateSessionActive() { return !!CFG.privateSession; }
+function clearLocalData() {
+  try { localStorage.removeItem(CFG_KEY); localStorage.removeItem(PROJECTS_KEY); localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  lastHistorySignature = ''; renderProjects(); renderHistory(); announce('All locally saved projects and history were cleared.');
+}
 
 /* ---------- local activity ------------------------------------------------
    History is deliberately opt-out and easy to erase because QR payloads may
    contain Wi-Fi passwords, phone numbers, and private links. */
 let lastHistorySignature = '';
-function readHistory() { try { const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
-function writeHistory(history) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 40))); } catch (e) {} }
+function readHistory() { if (privateSessionActive()) return []; try { const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+function writeHistory(history) { if (privateSessionActive()) return; try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 40))); } catch (e) {} }
 function historyWhen(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return ''; } }
 function historySnippet(s) { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > 70 ? x.slice(0, 69) + '…' : x; }
 function recordHistory(kind, data) {
@@ -68,10 +88,11 @@ function openHistory(id) {
    Named projects live locally. A .phuckqr export is deliberately plain JSON:
    durable, inspectable, and not hostage to this application. */
 function readProjects() {
+  if (privateSessionActive()) return [];
   try { const p = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); return Array.isArray(p) ? p : []; }
   catch (e) { return []; }
 }
-function writeProjects(projects) { try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); return true; } catch (e) { return false; } }
+function writeProjects(projects) { if (privateSessionActive()) return false; try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); return true; } catch (e) { return false; } }
 function safeProjectName(s) { return String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').slice(0, 80); }
 function projectPayload(name) {
   return {
@@ -81,6 +102,13 @@ function projectPayload(name) {
   };
 }
 function projectFileName(name) { return (safeProjectName(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'phuck-qr-project') + '.phuckqr'; }
+function validateProject(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p) || p.schema !== PROJECT_SCHEMA || p.version !== 1 || !TYPES.some(t => t.id === p.typeId)) throw new Error('That is not a compatible Phuck QR project.');
+  if (p.values && (typeof p.values !== 'object' || Array.isArray(p.values) || JSON.stringify(p.values).length > 500000)) throw new Error('That project contains too much form data.');
+  if (p.cfg && (typeof p.cfg !== 'object' || Array.isArray(p.cfg) || Object.keys(p.cfg).some(k => !Object.prototype.hasOwnProperty.call(CFG, k)))) throw new Error('That project has invalid settings.');
+  if (p.logoDataUrl && (typeof p.logoDataUrl !== 'string' || p.logoDataUrl.length > MAX_PROJECT_BYTES * 1.37 || !/^data:image\/(png|jpeg|webp|gif);base64,/i.test(p.logoDataUrl))) throw new Error('That project has an unsupported logo image.');
+  return p;
+}
 function renderProjects() {
   const list = $('projectList'); if (!list) return;
   const projects = readProjects().sort((a,b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
@@ -88,11 +116,14 @@ function renderProjects() {
     const id = esc(p.id), date = p.savedAt ? new Date(p.savedAt).toLocaleString() : 'Unknown date';
     return `<div class="project-item"><div><div class="project-name">${esc(p.name || 'Untitled QR')}</div><div class="project-meta">${esc(p.typeId || 'text')} · ${esc(date)}</div></div><div class="project-actions"><button class="btn ghost" data-project-open="${id}">Open</button><button class="btn ghost" data-project-delete="${id}" title="Delete project">×</button></div></div>`;
   }).join('');
-  $('projectStatus').textContent = projects.length ? `${projects.length} saved project${projects.length === 1 ? '' : 's'} on this Mac.` : 'Nothing saved yet. Make something worth keeping.';
+  $('projectStatus').textContent = privateSessionActive() ? 'Private session: projects are not saved.' : (projects.length ? `${projects.length} saved project${projects.length === 1 ? '' : 's'} on this Mac.` : 'Nothing saved yet. Make something worth keeping.');
 }
 function loadProject(p) {
-  if (!p || p.schema !== PROJECT_SCHEMA || p.version !== 1 || !TYPES.some(t => t.id === p.typeId)) throw new Error('That is not a compatible PhuckQR project.');
-  Object.assign(CFG, p.cfg || {}); typeId = p.typeId; values = p.values || {}; rawOverride = typeof p.rawOverride === 'string' ? p.rawOverride : null;
+  validateProject(p);
+  // Apply only the known configuration keys. Project files are portable input,
+  // not a license to alter object prototypes or introduce hidden state.
+  mergeKnownConfig(p.cfg);
+  typeId = p.typeId; values = p.values || {}; rawOverride = typeof p.rawOverride === 'string' ? p.rawOverride : null;
   $('caption').value = p.caption || '';
   const apply = () => {
     buildTypeGrid(); buildForm();
@@ -116,15 +147,15 @@ function saveCurrentProject() {
 }
 function exportProject() { const name = safeProjectName($('projectName').value) || fileStub(); download(new Blob([JSON.stringify(projectPayload(name), null, 2)], {type:'application/json'}), projectFileName(name)); say('saved', 'Portable project file downloaded.'); }
 function importProject(file) {
-  if (!file || file.size > 8 * 1024 * 1024) { say('bad', 'That project file is too large.'); return; }
-  const rd = new FileReader(); rd.onload = () => { try { const p = JSON.parse(rd.result); loadProject(p); $('projectName').value = p.name || ''; say('saved', 'Project opened.'); } catch (e) { say('bad', e.message || 'Could not read that project.'); } }; rd.readAsText(file);
+  if (!file || file.size > MAX_PROJECT_BYTES) { say('bad', 'That project file is too large (2 MB maximum).'); return; }
+  const rd = new FileReader(); rd.onload = () => { try { const p = validateProject(JSON.parse(rd.result)); loadProject(p); $('projectName').value = p.name || ''; say('saved', 'Project opened.'); announce('Project opened.'); } catch (e) { say('bad', e.message || 'Could not read that project.'); } }; rd.readAsText(file);
 }
 
 /* ---------- trash talk ---------------------------------------------------- */
 const TALK = {
   ok: ["Phucking A, champ. Looks like we got a winner.",
        "That's the phucking ticket. Print it before you get ideas.",
-       "There ya go. It scans clean. I got nothin' to yell about.",
+       "Clean scan. Even I can't complain.",
        "Beautiful. First try. The camera can read it, the printer can read it, everybody's happy.",
        "You did it. Don't touch another damn setting."],
   warn: ["What the phuck? It reads, but barely. Don't push your luck.",
@@ -178,6 +209,7 @@ function say(kind, extra) {
   const voice = CFG.presentationMode === 'home' ? TALK : OFFICE;
   el.textContent = pick(voice[kind] || voice.busy || [PLAIN[kind] || '']) + (extra ? ' ' + extra : '');
   el.className = 'talk' + (kind === 'bad' ? ' bad' : '');
+  if (extra) announce(extra);
 }
 
 // Office mode is a different product name, not just a different palette: every
@@ -927,6 +959,19 @@ function setVerdict(cls, text, sub) {
   $('verdictText').textContent = text;
   $('verdictSub').textContent = sub || '';
 }
+function makeScanReliable() {
+  CFG.margin = Math.max(4, CFG.margin);
+  CFG.ec = 'H';
+  CFG.gradient = 'none';
+  CFG.transparent = false;
+  CFG.fg = '#000000'; CFG.bg = '#ffffff'; CFG.eyeColor = '#000000'; eyeColorPinned = true;
+  if (CFG.logoSize > 12) CFG.logoSize = 12;
+  [['fg','fgHex'],['bg','bgHex'],['eyeColor','eyeHex']].forEach(([a,b]) => { $(a).value = CFG[a]; $(b).value = CFG[a].toUpperCase(); });
+  $('gradient').value = CFG.gradient; $('transparent').checked = false; $('logoSize').value = CFG.logoSize; $('logoSizeVal').textContent = CFG.logoSize + '%';
+  $('margin').value = CFG.margin; $('marginVal').textContent = CFG.margin + ' mod';
+  $('segEc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === CFG.ec)));
+  saveCfg(); render(); say('saved', 'Safe scan settings applied. Review the verification badge before exporting.');
+}
 function setExportsEnabled(on) {
   ['savePng', 'saveSvg', 'savePdf', 'copyPng', 'saveSheet'].forEach(id => { $(id).disabled = !on; });
 }
@@ -1022,7 +1067,7 @@ async function savePng() {
   const c = document.createElement('canvas');
   renderToCanvas(c, currentModel, currentOptsCache, CFG.exportPx);
   download(await canvasBlob(c), fileStub() + '.png');
-  say('saved');
+  say('saved', 'Scan-verified PNG downloaded.');
 }
 function saveSvg() {
   if (!currentModel) return;
@@ -1380,9 +1425,11 @@ async function contactSheet(items) {
    DECODE
    ========================================================================== */
 function decodeImage(file) {
+  if (!isSafeImageFile(file)) { showDecode(null, 'Use a PNG, JPEG, WebP, or GIF under 8 MB.'); return; }
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
+    if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) { showDecode(null, 'That image is too large to inspect safely.'); URL.revokeObjectURL(url); return; }
     const max = 1400;
     const s = Math.min(1, max / Math.max(img.width, img.height));
     const c = document.createElement('canvas');
@@ -1420,15 +1467,17 @@ function urlSafety(raw) {
     return { host, flags, safe: flags.length === 0 };
   } catch (e) { return { host: 'Invalid URL', flags: ['cannot parse this address'], safe: false }; }
 }
-function showDecode(data) {
+function showDecode(data, message) {
   const el = $('decResult');
   if (!data) {
     el.innerHTML = `<div class="result"><span class="kind" style="background:var(--pink);color:#fff">No code found</span>
-      <div class="payload">Nothing readable in that image. Try a sharper crop, or a straighter photo.</div></div>`;
+      <div class="payload">${esc(message || 'Nothing readable in that image. Try a sharper crop, or a straighter photo.')}</div></div>`;
+    announce(message || 'No QR code found in the image.');
     return;
   }
-  const isUrl = /^https?:\/\//i.test(data);
-  const safety = isUrl ? urlSafety(data) : null;
+  const parsedUrl = validWebUrl(data);
+  const isUrl = !!parsedUrl;
+  const safety = isUrl ? urlSafety(parsedUrl.href) : null;
   if (data) recordHistory('Decoded', { payload: data, style: describe(data) });
   const safetyHtml = safety ? `<div class="safety ${safety.safe ? 'safe' : 'risk'}"><div class="safety-label">${safety.safe ? 'Link preview' : 'Check this link'}</div><div><b>${esc(safety.host)}</b>${safety.flags.length ? ' · ' + esc(safety.flags.join(' · ')) : ' · no basic offline warnings'}</div><div class="hint">This checks the address itself on your Mac. It does not claim the website is safe or inspect its contents.</div></div>` : '';
   el.innerHTML = `<div class="result">
@@ -1449,14 +1498,15 @@ function showDecode(data) {
     buildForm(); rawOverride = null; showTab('studio'); render();
   };
   const open = $('decOpen');
-  if (open) open.onclick = () => { if (confirm(`Open this link in your browser?\n\nDomain: ${safety.host}${safety.flags.length ? '\nWarnings: ' + safety.flags.join(', ') : ''}`)) window.open(data, '_blank', 'noopener'); };
+  if (open) open.onclick = () => { if (confirm(`Open this link in your browser?\n\nDomain: ${safety.host}${safety.flags.length ? '\nWarnings: ' + safety.flags.join(', ') : ''}`)) window.open(parsedUrl.href, '_blank', 'noopener,noreferrer'); };
+  announce(`${describe(data)} decoded locally.`);
 }
 
 /* =============================================================================
    RELAY (bring-your-own redirect)
    ========================================================================== */
 function relayHtml(target) {
-  const t = target.replace(/"/g, '&quot;');
+  const t = esc(target);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1491,7 +1541,7 @@ function setType(id) {
   buildForm();
 }
 function showTab(name) {
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+  document.querySelectorAll('.tab').forEach(t => { const active = t.dataset.tab === name; t.setAttribute('aria-selected', String(active)); t.tabIndex = active ? 0 : -1; });
   document.querySelectorAll('.panel').forEach(p => { p.hidden = p.id !== 'panel-' + name; });
 }
 function segment(elId, cfgKey, after) {
@@ -1564,6 +1614,17 @@ function init() {
   document.querySelector('.tabs').addEventListener('click', e => {
     const t = e.target.closest('.tab'); if (!t) return; showTab(t.dataset.tab);
   });
+  document.querySelector('.tabs').addEventListener('keydown', e => {
+    const tabs = [...document.querySelectorAll('.tab')], index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let next = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % tabs.length;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
+    if (e.key === 'Home') next = 0;
+    if (e.key === 'End') next = tabs.length - 1;
+    if (next === null) return;
+    e.preventDefault(); showTab(tabs[next].dataset.tab); tabs[next].focus();
+  });
 
   // projects
   $('projectSave').addEventListener('click', saveCurrentProject);
@@ -1586,6 +1647,13 @@ function init() {
   $('historyClear').addEventListener('click', () => { if (confirm('Clear all locally remembered created and decoded codes?')) { try { localStorage.removeItem(HISTORY_KEY); } catch (e) {} lastHistorySignature = ''; renderHistory(); } });
   $('historyList').addEventListener('click', e => { const b = e.target.closest('[data-history-open]'); if (b) openHistory(b.dataset.historyOpen); });
   renderHistory();
+  $('privateSession').checked = privateSessionActive();
+  $('privateSession').addEventListener('change', e => {
+    CFG.privateSession = e.target.checked;
+    if (CFG.privateSession) { try { localStorage.removeItem(PROJECTS_KEY); localStorage.removeItem(HISTORY_KEY); } catch (err) {} }
+    saveCfg(); renderProjects(); renderHistory(); announce(CFG.privateSession ? 'Private session enabled. Nothing will be saved locally.' : 'Private session disabled.');
+  });
+  $('clearLocalData').addEventListener('click', () => { if (confirm('Clear all locally saved projects and activity?')) clearLocalData(); });
 
   segment('segModule', 'module'); segment('segEye', 'eye');
   segment('segEc', 'ec');
@@ -1603,6 +1671,7 @@ function init() {
   $('gradient').value = CFG.gradient;
   $('gradient').addEventListener('change', e => { CFG.gradient = e.target.value; saveCfg(); render(); });
   $('caption').addEventListener('input', render);
+  $('safeDesign').addEventListener('click', makeScanReliable);
 
   // Office/Home changes personality and surface only; live QR settings remain intact.
   applyPresentationMode();
@@ -1613,10 +1682,14 @@ function init() {
   $('logoPick').addEventListener('click', () => $('logoFile').click());
   $('logoFile').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
+    if (!isSafeImageFile(f)) { $('logoFile').value = ''; say('bad', 'Choose a PNG, JPEG, WebP, or GIF under 8 MB. SVG is not accepted for safety.'); return; }
     const rd = new FileReader();
     rd.onload = () => {
       const img = new Image();
-      img.onload = () => { logoImg = img; logoDataUrl = rd.result; $('logoClear').disabled = false; render(); };
+      img.onload = () => {
+        if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) { $('logoFile').value = ''; say('bad', 'That image is too large to use as a logo.'); return; }
+        logoImg = img; logoDataUrl = rd.result; $('logoClear').disabled = false; render(); announce('Logo added to this QR design.');
+      };
       img.onerror = () => say('bad', "Couldn't read that image.");
       img.src = rd.result;
     };
@@ -1646,6 +1719,7 @@ function init() {
   $('batchRun').addEventListener('click', runBatch);
   $('batchClear').addEventListener('click', () => { $('batchIn').value = ''; $('batchBar').style.width = '0'; $('batchLog').textContent = 'Cleared.'; });
   wireDrop($('batchDrop'), $('batchFile'), file => {
+    if (!file || file.size > MAX_BATCH_BYTES) { $('batchLog').textContent = 'That list is too large (2 MB maximum).'; return; }
     const rd = new FileReader();
     rd.onload = () => { $('batchIn').value = rd.result; $('batchLog').innerHTML = `<span class="in">Loaded ${esc(file.name)} — ${parseBatch(rd.result).length} rows.</span>`; };
     rd.readAsText(file);
@@ -1660,13 +1734,14 @@ function init() {
 
   // relay
   $('relayMake').addEventListener('click', () => {
-    const t = $('relayTarget').value.trim();
-    if (!t) return;
-    download(new Blob([relayHtml(t)], { type: 'text/html' }), 'index.html');
+    const target = validWebUrl($('relayTarget').value);
+    if (!target) { say('bad', 'Enter a complete http:// or https:// destination first.'); return; }
+    download(new Blob([relayHtml(target.href)], { type: 'text/html' }), 'index.html');
+    announce('Redirect page downloaded.');
   });
   $('relayToStudio').addEventListener('click', () => {
-    const u = $('relayUrl').value.trim(); if (!u) return;
-    setType('url'); values.url = { url: u }; buildForm(); showTab('studio'); render();
+    const printed = validWebUrl($('relayUrl').value); if (!printed) { say('bad', 'Enter a complete http:// or https:// printed address first.'); return; }
+    setType('url'); values.url = { url: printed.href }; buildForm(); showTab('studio'); render();
   });
 
   // keyboard

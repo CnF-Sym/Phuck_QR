@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: 'unsafe-inline' data: blob:; connect-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" id="appIcon" type="image/png" href="{{APP_ICON}}">
 <title>PHUCK QR — CnF Works</title>
 <style>/*{{CSS}}*/</style>
 </head>
@@ -13,6 +14,7 @@
 
   <header class="masthead">
     <div class="brand">
+      <img class="brand-art" src="{{BRAND_LOGO}}" alt="Phuck QR by CnF Works">
       <div class="wordmark" id="wordmark">Phuck <span class="qr">QR</span></div>
       <div class="tagline" id="tagline">codes that don't expire.<br><b>data that never leaves the machine.</b></div>
     </div>
@@ -26,17 +28,17 @@
   </header>
   <div class="rule"></div>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true"  data-tab="studio">Studio</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="projects">Projects</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="batch">Batch</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="decode">Decode</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="relay">Never Expires</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="about">About</button>
+  <nav class="tabs" role="tablist" aria-label="Phuck QR workspace">
+    <button class="tab" id="tab-studio" role="tab" aria-controls="panel-studio" aria-selected="true" tabindex="0" data-tab="studio">Studio</button>
+    <button class="tab" id="tab-projects" role="tab" aria-controls="panel-projects" aria-selected="false" tabindex="-1" data-tab="projects">Projects</button>
+    <button class="tab" id="tab-batch" role="tab" aria-controls="panel-batch" aria-selected="false" tabindex="-1" data-tab="batch">Batch</button>
+    <button class="tab" id="tab-decode" role="tab" aria-controls="panel-decode" aria-selected="false" tabindex="-1" data-tab="decode">Decode</button>
+    <button class="tab" id="tab-relay" role="tab" aria-controls="panel-relay" aria-selected="false" tabindex="-1" data-tab="relay">Never Expires</button>
+    <button class="tab" id="tab-about" role="tab" aria-controls="panel-about" aria-selected="false" tabindex="-1" data-tab="about">About</button>
   </nav>
 
   <!-- ================= STUDIO ================= -->
-  <section class="panel" id="panel-studio" role="tabpanel">
+  <section class="panel" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" tabindex="-1">
     <div class="studio">
       <div>
         <div class="card">
@@ -170,7 +172,7 @@
       <div class="stage-col">
         <div class="stage">
           <div class="plate"><canvas id="stageCanvas" width="312" height="312"></canvas></div>
-          <div class="verdict busy" id="verdict"><span class="dot"></span><span id="verdictText">Waiting…</span><span class="sub" id="verdictSub"></span></div>
+          <div class="verdict busy" id="verdict" role="status" aria-live="polite" aria-atomic="true"><span class="dot"></span><span id="verdictText">Waiting…</span><span class="sub" id="verdictSub"></span></div>
           <div class="stats">
             <div class="stat"><div class="v" id="stVersion">—</div><div class="k">Version</div></div>
             <div class="stat"><div class="v" id="stModules">—</div><div class="k">Modules</div></div>
@@ -178,11 +180,12 @@
             <div class="stat"><div class="v" id="stEc">M</div><div class="k">EC</div></div>
           </div>
           <div class="exports">
-            <button class="btn green" id="savePng">PNG</button>
-            <button class="btn" id="saveSvg">SVG</button>
-            <button class="btn purple" id="savePdf">PDF</button>
-            <button class="btn ghost" id="copyPng">Copy</button>
-            <button class="btn pink full" id="saveSheet">Sticker sheet PDF</button>
+            <button class="btn ghost" id="safeDesign" aria-label="Automatically adjust the design for reliable scanning">Make it scan reliably</button>
+            <button class="btn green" id="savePng" aria-label="Download scan-verified PNG">PNG</button>
+            <button class="btn" id="saveSvg" aria-label="Download scan-verified SVG">SVG</button>
+            <button class="btn purple" id="savePdf" aria-label="Download scan-verified PDF">PDF</button>
+            <button class="btn ghost" id="copyPng" aria-label="Copy QR image to clipboard">Copy</button>
+            <button class="btn pink full" id="saveSheet" aria-label="Download scan-verified sticker sheet PDF">Sticker sheet PDF</button>
           </div>
           <div class="talk" id="talk"></div>
         </div>
@@ -191,7 +194,7 @@
   </section>
 
   <!-- ================= PROJECTS ================= -->
-  <section class="panel" id="panel-projects" role="tabpanel" hidden>
+  <section class="panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="-1" hidden>
     <div class="studio">
       <div>
         <div class="card">
@@ -222,8 +225,10 @@
         </div>
         <div class="card">
           <div class="card-title">Recent activity</div>
-          <label class="check"><input type="checkbox" id="historyEnabled" checked> Remember created and decoded codes on this Mac</label>
+          <label class="check"><input type="checkbox" id="historyEnabled"> Remember created and decoded codes on this Mac</label>
+          <label class="check"><input type="checkbox" id="privateSession"> Private session — do not save projects, history, or settings</label>
           <div class="btn-row" style="margin:12px 0"><button class="btn ghost" id="historyClear">Clear activity</button></div>
+          <div class="btn-row" style="margin:12px 0"><button class="btn ghost" id="clearLocalData">Clear saved projects and activity</button></div>
           <div class="history-list" id="historyList"></div>
           <div class="hint" id="historyStatus">Local only. This can include sensitive QR contents, including Wi-Fi credentials.</div>
         </div>
@@ -232,7 +237,7 @@
   </section>
 
   <!-- ================= BATCH ================= -->
-  <section class="panel" id="panel-batch" role="tabpanel" hidden>
+  <section class="panel" id="panel-batch" role="tabpanel" aria-labelledby="tab-batch" tabindex="-1" hidden>
     <div class="studio">
       <div>
         <div class="card">
@@ -274,7 +279,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
   </section>
 
   <!-- ================= DECODE ================= -->
-  <section class="panel" id="panel-decode" role="tabpanel" hidden>
+  <section class="panel" id="panel-decode" role="tabpanel" aria-labelledby="tab-decode" tabindex="-1" hidden>
     <div class="studio">
       <div>
         <div class="card">
@@ -302,16 +307,16 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
   </section>
 
   <!-- ================= RELAY ================= -->
-  <section class="panel" id="panel-relay" role="tabpanel" hidden>
+  <section class="panel" id="panel-relay" role="tabpanel" aria-labelledby="tab-relay" tabindex="-1" hidden>
     <div class="studio">
       <div>
         <div class="card">
-          <div class="card-title"><span class="n">1</span> Editable after printing — without renting it</div>
+          <div class="card-title"><span class="n">1</span> Self-hosted redirect page</div>
           <div class="prose" style="font-size:13.5px;margin-bottom:4px">
             <p>The paid tools' one real trick is the <strong>dynamic code</strong>: change where it points after it's
               printed. They do it by pointing the code at <em>their</em> server, which is exactly why the code dies the
               day you stop paying.</p>
-            <p>Do it yourself. Point the code at a page on a domain <strong>you</strong> control, and this tab writes that
+            <p>The QR code itself never expires. The destination still depends on the domain and hosting <strong>you</strong> control. This tab writes a page that
               page for you. Change the destination later by editing one line. Nobody can switch it off.</p>
           </div>
           <label for="relayUrl">The address you'll print (a page you control)</label>
@@ -332,8 +337,11 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
           <div class="prose" style="font-size:13px">
             <p><strong>You get:</strong> change the destination forever, no subscription, no expiry, no middleman
               reading your scans.</p>
-            <p><strong>You give up:</strong> scan counts and heat maps. Those need someone logging every person who
-              scans, and that isn't a thing this app is going to do to you or to them.</p>
+            <p><strong>You give up:</strong> built-in scan counts and heat maps. This app does not track people or
+              send scan data to a QR vendor.</p>
+            <p><strong>Want analytics anyway?</strong> Add an analytics tool to the destination page you control.
+              Google Analytics, Cloudflare Web Analytics, Plausible, and Matomo are possible options. Check their
+              current terms, privacy settings, and consent requirements before using them.</p>
             <p>Want the code to work even if your host vanishes? Don't use this — encode the destination directly in the
               Studio tab. That code outlives everybody.</p>
           </div>
@@ -343,7 +351,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
   </section>
 
   <!-- ================= ABOUT ================= -->
-  <section class="panel" id="panel-about" role="tabpanel" hidden>
+  <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="-1" hidden>
     <div class="card">
       <div class="prose">
         <h3>What this is</h3>
@@ -392,6 +400,8 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
     <span style="margin-left:auto" id="netStatus">no network calls made</span>
   </div>
 </div>
+
+<div class="sr" id="appNotice" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <canvas id="workCanvas" class="sr"></canvas>
 <script>/*{{VENDOR}}*/</script>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Welds src/ + vendor/ into a single self-contained PhuckQR.html.
+/* Welds src/ + vendor/ into a single self-contained Phuck QR HTML file.
    No build tooling, no npm install, no network. Just: node build.js */
 const fs = require('fs');
 const path = require('path');
@@ -24,6 +24,15 @@ function inlineFonts(css) {
   });
 }
 
+// Keep CnF's supplied artwork in the portable build too. The committed,
+// downscaled derivatives preserve the original untracked source artwork while
+// keeping the one-file app small enough to email or carry on a USB stick.
+function inlineAsset(file) {
+  const abs = path.join(__dirname, file);
+  if (!fs.existsSync(abs)) throw new Error(`Missing branding asset: ${file}`);
+  return `data:image/png;base64,${fs.readFileSync(abs).toString('base64')}`;
+}
+
 const banner = `/*! PHUCK QR v${VERSION} — CnF Works © 2026 — MIT
  *  Bundled: qrcode-generator (Kazuhiko Arase, MIT) · jsQR (Cosmo Wolfe, Apache-2.0)
  *  QR Code is a registered trademark of DENSO WAVE INCORPORATED.
@@ -36,9 +45,11 @@ const html = R('src/index.html')
   .replace('/*{{CSS}}*/', () => inlineFonts(R('src/app.css')))
   .replace('/*{{VENDOR}}*/', () => vendor)
   .replace('/*{{APP}}*/', () => R('src/app.js'))
+  .replaceAll('{{BRAND_LOGO}}', inlineAsset('assets/phuckqr-brand.png'))
+  .replaceAll('{{APP_ICON}}', inlineAsset('assets/phuckqr-favicon.png'))
   .replaceAll('{{VERSION}}', VERSION);
 
 const out = path.join(__dirname, 'PhuckQR.html');
 fs.writeFileSync(out, html);
 const kb = (fs.statSync(out).size / 1024).toFixed(0);
-console.log(`PhuckQR.html — ${kb} KB, single file, fonts embedded, zero dependencies at runtime.`);
+console.log(`Phuck QR portable HTML — ${kb} KB, single file, fonts embedded, zero dependencies at runtime.`);

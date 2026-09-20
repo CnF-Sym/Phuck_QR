@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds an unsigned local PhuckQR.app. Run on macOS 13+ with Xcode Command Line Tools.
+# Builds an unsigned local Phuck QR.app. Run on macOS 13+ with Xcode Command Line Tools.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/PhuckQR.app"
@@ -10,9 +10,12 @@ command -v node >/dev/null || { echo "Install Node.js first; it is needed to reb
 
 cd "$ROOT"
 node build.js
+rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 cp macos/Info.plist "$CONTENTS/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleName Phuck QR' "$CONTENTS/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Phuck QR' "$CONTENTS/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$CONTENTS/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(echo "$VERSION" | tr -d '.')" "$CONTENTS/Info.plist"
 mkdir -p "$CONTENTS/Resources/PhuckQR"
@@ -21,7 +24,15 @@ cp -R "$ROOT/fonts" "$CONTENTS/Resources/PhuckQR/fonts"
 
 # Explicit main.swift owns NSApplication startup, so the window is created and
 # activated reliably whether this is built from Terminal or double-clicked.
-xcrun swiftc -O -framework Cocoa -framework WebKit macos/PhuckQRApp.swift macos/main.swift -o "$CONTENTS/MacOS/PhuckQR"
+# Keep compiler caches inside the project so a restricted or fresh build
+# machine does not fail while trying to write to a user-global cache path.
+mkdir -p "$ROOT/.build/module-cache"
+xcrun swiftc -O -module-cache-path "$ROOT/.build/module-cache" -framework Cocoa -framework WebKit macos/PhuckQRApp.swift macos/main.swift -o "$CONTENTS/MacOS/PhuckQR"
+
+# Never accidentally ship a universal or Intel binary from this arm64-only project.
+ARCHS="$(file "$CONTENTS/MacOS/PhuckQR")"
+echo "$ARCHS" | grep -q 'arm64' || { echo "ERROR: native binary is not arm64"; exit 1; }
+echo "$ARCHS" | grep -q 'x86_64' && { echo "ERROR: Intel x86_64 code found in arm64-only build"; exit 1; } || true
 
 if [ -f "$ROOT/macos/AppIcon.icns" ]; then cp "$ROOT/macos/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns"; /usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string AppIcon.icns' "$CONTENTS/Info.plist" 2>/dev/null || true; fi
 

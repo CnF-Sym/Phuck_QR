@@ -4,6 +4,7 @@ import WebKit
 final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private var window: NSWindow!
     private var webView: WKWebView!
+    private var appFolder: URL!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
@@ -20,7 +21,7 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
             backing: .buffered,
             defer: false
         )
-        window.title = "PhuckQR"
+        window.title = "Phuck QR"
         window.contentView = webView
         window.center()
         window.minSize = NSSize(width: 760, height: 620)
@@ -28,7 +29,7 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
         NSApp.activate(ignoringOtherApps: true)
 
         guard let resourceURL = Bundle.main.resourceURL else { fatalError("PhuckQR resources are missing.") }
-        let appFolder = resourceURL.appendingPathComponent("PhuckQR", isDirectory: true)
+        appFolder = resourceURL.appendingPathComponent("PhuckQR", isDirectory: true).standardizedFileURL
         let htmlURL = appFolder.appendingPathComponent("PhuckQR.html")
         guard FileManager.default.fileExists(atPath: htmlURL.path) else { fatalError("PhuckQR.html is missing from the app bundle.") }
         webView.loadFileURL(htmlURL, allowingReadAccessTo: appFolder)
@@ -36,19 +37,25 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
-    // Keep the app local. A deliberate click to cnfworks.com or a decoded URL
-    // opens in the user's normal browser rather than silently inside the app.
+    // Keep the web view confined to its bundled HTML. Deliberately opened web
+    // links leave the app for the user's normal browser; all other schemes and
+    // file locations are rejected instead of becoming an accidental file viewer.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if navigationAction.shouldPerformDownload {
             decisionHandler(.download)
             return
         }
-        if let url = navigationAction.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+        guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
+        switch url.scheme?.lowercased() {
+        case "http", "https":
             NSWorkspace.shared.open(url)
             decisionHandler(.cancel)
-            return
+        case "file":
+            let local = url.standardizedFileURL
+            decisionHandler(local.path.hasPrefix(appFolder.path + "/") ? .allow : .cancel)
+        default:
+            decisionHandler(.cancel)
         }
-        decisionHandler(.allow)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
@@ -65,14 +72,14 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
 
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = suggestedFilename
+        panel.nameFieldStringValue = (suggestedFilename as NSString).lastPathComponent
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
         panel.begin { result in completionHandler(result == .OK ? panel.url : nil) }
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url { NSWorkspace.shared.open(url) }
+        if let url = navigationAction.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
         return nil
     }
 
@@ -80,7 +87,7 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
     // history. Present those confirmations as proper macOS dialogs.
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let alert = NSAlert()
-        alert.messageText = "PhuckQR"
+        alert.messageText = "Phuck QR"
         alert.informativeText = message
         alert.addButton(withTitle: "Continue")
         alert.addButton(withTitle: "Cancel")

@@ -1,4 +1,4 @@
-# PHUCK QR ⚡
+# Phuck QR ⚡
 
 **© 2026 CnF Works · [CnFWorks.com](https://cnfworks.com) · v1.4.0**
 
@@ -66,7 +66,7 @@ If you want a code that works even if your host vanishes, don't use that tab —
 
 One switch in the masthead changes the whole application, not a line of copy.
 
-- **Home** is the black-and-neon original, with PhuckQR's impatient 1980s New York cabbie doing the commentary.
+- **Home** is the black-and-neon original, with Phuck QR's impatient 1980s New York cabbie doing the commentary.
 - **Office** becomes **Phriendly QR**: a clean blue-and-white surface and dry, meeting-safe wording. The product name changes everywhere it is visible — the wordmark, the browser tab, the About tab and the footer — so nothing gives you away on a shared screen.
 
 Both modes do identical work. Switching never resets your payload, design settings, logo, saved projects or history. Your choice is remembered, along with your colours, shape, error correction and export sizes.

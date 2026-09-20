@@ -3,17 +3,18 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>PhuckQR</string>
+  <key>CFBundleDisplayName</key><string>Phuck QR</string>
   <key>CFBundleExecutable</key><string>PhuckQR</string>
   <key>CFBundleIdentifier</key><string>com.cnfworks.phuckqr</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>PhuckQR</string>
+  <key>CFBundleName</key><string>Phuck QR</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <!-- Overwritten from ../VERSION by build_macos_app.sh. Keep in step anyway. -->
   <key>CFBundleShortVersionString</key><string>1.4.0</string>
   <key>CFBundleVersion</key><string>140</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>CFBundleDocumentTypes</key>
   <array><dict>
