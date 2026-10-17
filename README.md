@@ -1,6 +1,6 @@
 # Phuck QR ⚡
 
-**© 2026 CnF Works · [CnFWorks.com](https://cnfworks.com) · v1.4.0**
+**© 2026 CnF Works · [CnFWorks.com](https://cnfworks.com) · v1.4.1**
 
 A QR code factory that runs entirely on your machine. One HTML file. No account, no upload, no network call, no watermark, no expiry, no "3 free codes this month". Open it on a plane and it works exactly the same.
 
@@ -32,7 +32,7 @@ The badge under the preview tells you where you stand:
 
 **Look** — code and background colours, scan-checked horizontal / vertical / diagonal gradients, transparent background, square / rounded / dot modules, square / rounded / circle corner eyes, separate eye colour, centre logo with automatic error-correction bump to H, four frame styles, captions, quiet zone.
 
-**Print & precision** — error correction, PNG size up to 4000 px, and a printed-width readout that tells you the real DPI, the physical size of one module, and the distance the code will scan from.
+**Print & precision** — error correction, PNG size up to 4000 px, and a physical print readout with module size, effective DPI, a recommended minimum width, and Excellent/Good/Caution/Poor guidance. Test the actual printed code before a print run.
 
 **Exports** — PNG, true vector SVG, print PDF with crop marks, and a sticker-sheet PDF that fills a page with the same code. All vector, all watermark-free.
 
@@ -42,7 +42,7 @@ The badge under the preview tells you where you stand:
 
 **Decode** — drop any QR image (or paste one with ⌘V) to read it back. Check the artwork your designer sent back still scans, or see where a stranger's code actually goes before your phone opens it.
 
-**Activity** — a local, clearable timeline remembers created and decoded codes. It is on by default, stays on the machine, is capped at 40 items, and can be disabled because QR content can include private information such as Wi-Fi credentials.
+**Activity** — created and decoded QR history is off by default. You can opt in, clear it at any time, or use a private session. Saved projects require an explicit save.
 
 **Link preview** — decoded web links show the actual target domain before opening. The app flags plain HTTP, unusual ports, IP-address links, embedded login text, and punycode/lookalike domain syntax. This is an offline address check, not a fake promise that a website is malware-free.
 
@@ -87,13 +87,13 @@ Small text is Archivo's job on purpose. The previous wordmark face was also doin
 
 You don't need to build anything to use the app — `PhuckQR.html` is already built and committed.
 
-If you edit `src/app.js`, `src/app.css` or `src/index.html`, weld it back into the single file with:
+If you edit `src/js/`, `src/app.css` or `src/index.html`, rebuild both the portable file and native app resources with:
 
 ```
 node build.js
 ```
 
-No npm install, no bundler, no network. `build.js` inlines the stylesheet, the two vendored libraries, the four font files and the app into `PhuckQR.html`, and stamps the version from the `VERSION` file. It refuses to build if a font is missing rather than quietly shipping a half-branded file.
+No npm install, bundler, or network is needed. `build.js` creates the standalone `PhuckQR.html` and the native resource tree in `.build/PhuckQR/` from the same source, embedding local fonts and stamping the version from `VERSION`.
 
 ## Releasing
 
@@ -113,11 +113,11 @@ The portable HTML file is still the simplest version, but the repository now inc
 PhuckQR/
   PhuckQR.html            ← the whole product, single file
   Run Phuck QR.command    ← double-click launcher
-  build.js                ← welds src/ + vendor/ into PhuckQR.html
+  build.js                ← builds portable HTML and native resources
   src/
     index.html            markup
     app.css               the 1992 neon visual system
-    app.js                payloads, geometry, renderers, exports
+    js/                   payloads, geometry, renderers, exports, UI wiring
   vendor/
     qrcode.min.js         encoder  (Kazuhiko Arase, MIT)
     jsQR.min.js           decoder  (Cosmo Wolfe, Apache-2.0)

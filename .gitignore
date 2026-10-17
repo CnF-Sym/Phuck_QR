@@ -2,8 +2,10 @@
 
 # macOS and editor noise
 .DS_Store
+._*
 Icon?
 node_modules/
+.build/
 
 # Build output. PhuckQR.html IS committed (it is the product); dist/ is not.
 dist/

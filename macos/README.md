@@ -1,6 +1,6 @@
 # Packaging PhuckQR for macOS
 
-PhuckQR remains a portable browser app, but this folder turns the same built HTML file into a native macOS application. The wrapper uses only Cocoa and WebKit—no Electron, no node modules at runtime, and no network service.
+PhuckQR remains a portable browser app, but this folder packages the same source as a native macOS application. The portable `PhuckQR.html` is self-contained; the native app uses separate local CSS, JavaScript, and vendor files. The wrapper uses Cocoa and WebKit, with no Electron, Node runtime, or network service.
 
 ## Local app build
 
@@ -11,6 +11,8 @@ On a Mac running macOS 13 or newer:
 3. Double-click **Build PhuckQR App.command**.
 4. Open `dist/PhuckQR.app`.
 
+Double-click **Make PhuckQR ZIP.command** to rebuild and package a clean, locally signed ZIP. It excludes AppleDouble metadata files.
+
 The native wrapper loads only the bundled local app files. Downloads receive normal Mac Save dialogs. Links the user deliberately opens leave the app and use the normal browser.
 
 ## Public release build
@@ -18,8 +20,8 @@ The native wrapper loads only the bundled local app files. Downloads receive nor
 Set `CODESIGN_IDENTITY` to the exact name of your Developer ID Application certificate, then double-click **Make PhuckQR DMG.command**. For notarization, also set `NOTARY_PROFILE` to an existing `notarytool` keychain profile. The script creates:
 
 - `dist/PhuckQR.app`
-- `dist/PhuckQR-1.1.0.dmg`
-- `dist/PhuckQR-1.1.0.dmg.sha256`
+- `dist/PhuckQR-<version>.dmg`
+- `dist/PhuckQR-<version>.dmg.sha256`
 
 Test the DMG on a clean Mac account before distributing it. Notarization is what prevents the scary unidentified-developer/Gatekeeper warning for public downloads.
 

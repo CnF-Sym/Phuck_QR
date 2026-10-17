@@ -1,6 +1,6 @@
 /* ==========================================================================
    PHUCK QR — CnF Works 1992 neon visual system
-   black ground · electric plate · stencil wordmark · cyan primary accent
+   black ground · electric plate · illustrated logo · cyan primary accent
    ========================================================================== */
 
 /* House fonts. build.js inlines these as data: URIs so the single file really
@@ -8,10 +8,10 @@
    Chrome blocks cross-file font loads over file:// regardless. */
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-@font-face{font-family:'Titan One';src:url('fonts/TitanOne-Regular.ttf') format('truetype');font-display:swap}
-@font-face{font-family:'Caveat';src:url('fonts/Caveat-SemiBold.ttf') format('truetype');font-display:swap}
-@font-face{font-family:'Archivo';src:url('fonts/Archivo-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:'Archivo';src:url('fonts/Archivo-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:'Titan One';src:url('../fonts/TitanOne-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'Caveat';src:url('../fonts/Caveat-SemiBold.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'Archivo';src:url('../fonts/Archivo-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Archivo';src:url('../fonts/Archivo-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 
 :root{
   --bg:#000000;
@@ -57,9 +57,9 @@ a{color:var(--cyan)}
 .shell{max-width:1340px;margin:0 auto;padding:22px 22px 60px}
 
 /* ---------- header ---------------------------------------------------- */
-.masthead{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:6px}
-.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.brand-art{width:52px;height:52px;object-fit:contain;object-position:center;align-self:center;filter:drop-shadow(0 0 10px rgba(25,229,255,.2))}
+.masthead{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:6px}
+.brand{display:flex;align-items:center;gap:clamp(14px,2vw,28px);flex-wrap:wrap}
+.brand-art{width:clamp(260px,36vw,480px);height:auto;object-fit:contain;object-position:center;flex:none;filter:drop-shadow(0 0 12px rgba(25,229,255,.22))}
 .wordmark{
   font-family:var(--display);font-size:clamp(38px,4.6vw,60px);line-height:1;letter-spacing:0;
   text-transform:uppercase;color:var(--text);
@@ -84,6 +84,7 @@ a{color:var(--cyan)}
 body[data-mode="office"]{--bg:#f3f6fb;--void:#f8fafc;--panel:#fff;--panel-2:#eef3f9;--field:#f8fafc;--border:rgba(24,48,82,.14);--border-2:rgba(24,48,82,.25);--text:#17233a;--muted:#52647b;--dim:#7b899b;--cyan:#2563eb;--pink:#be123c;--green:#0f766e;--amber:#b45309;--purple:#6d28d9}
 body[data-mode="office"]{background:#f3f6fb;background-image:linear-gradient(150deg,#fff 0%,#f3f6fb 62%,#eaf0f8 100%)}
 body[data-mode="office"] .wordmark{text-shadow:none}
+body[data-mode="office"] .brand{align-items:baseline}
 /* Office mode deliberately removes the loud logo from shared-screen view. */
 body[data-mode="office"] .brand-art{display:none}
 body[data-mode="office"] .mode-switch button[aria-pressed="true"]{background:var(--cyan);box-shadow:none}
@@ -197,7 +198,7 @@ input[type=color]{width:44px;height:34px;border:1px solid var(--border-2);border
 .stage-col{position:sticky;top:22px;display:flex;flex-direction:column;gap:14px}
 @media(max-width:1080px){.stage-col{position:static}}
 @media(max-width:640px){
-  .shell{padding:15px 13px 36px}.masthead{align-items:flex-start;gap:12px}.brand{gap:4px}.brand-art{width:40px;height:40px}.tagline{width:100%;padding:0;font-size:17px}
+  .shell{padding:15px 13px 36px}.masthead{align-items:flex-start;gap:12px}.brand{gap:8px;flex-direction:column;align-items:flex-start}.brand-art{width:min(100%,420px)}.tagline{width:100%;padding:0;font-size:17px}
   .mast-right{margin-left:0;align-items:flex-start;text-align:left}.credit{font-size:10px;letter-spacing:1.1px}.tabs{gap:6px;margin-bottom:13px}
   .tab{flex:1 1 calc(50% - 6px);padding:10px 7px 8px;font-size:12px;letter-spacing:1px}.card,.stage{padding:14px}.fold-body{padding:0 14px 14px}
   .stats{gap:5px}.stat .v{font-size:12px}.stat .k{font-size:8px}.exports{gap:7px}.exports .btn{font-size:12px}.plate{padding:12px}
@@ -297,3 +298,10 @@ input[type=color]{width:44px;height:34px;border:1px solid var(--border-2);border
 .foot .mk{font-family:var(--ui);letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
 
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* v1.4.1 — print reliability + privacy clarity */
+.print-reliability{margin:10px 0 7px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--field);display:flex;flex-direction:column;gap:3px}
+.print-reliability .print-grade{font-size:11px;letter-spacing:.35px}
+.print-reliability .print-detail{font-size:10px;color:var(--dim);line-height:1.45}
+.print-reliability.excellent{border-color:#45d483}.print-reliability.good{border-color:#19e5ff}.print-reliability.caution{border-color:#ffd166}.print-reliability.poor{border-color:#ff5d7d}
+.privacy-default{color:var(--dim);font-size:10px;font-weight:700}

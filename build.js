@@ -1,55 +1,66 @@
 #!/usr/bin/env node
-/* Welds src/ + vendor/ into a single self-contained Phuck QR HTML file.
-   No build tooling, no npm install, no network. Just: node build.js */
+/* Build the portable one-file app and the native app's local resources from
+   the same source. No npm install, network, or runtime dependency is needed. */
+'use strict';
+
 const fs = require('fs');
 const path = require('path');
-const R = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
-const VERSION = R('VERSION').trim();
+const ROOT = __dirname;
+const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const version = read('VERSION').trim();
+const runtime = path.join(ROOT, '.build', 'PhuckQR');
+const scripts = [
+  'core', 'payloads', 'geometry', 'painters', 'compose', 'model',
+  'verification', 'render', 'exports', 'batch', 'decode', 'relay', 'wiring'
+];
 
-/* Inline the house fonts as data: URIs.
-   Without this the "single self-contained file" promise is false: the relative
-   fonts/ paths break the moment the file is emailed or copied to a USB stick,
-   and Chrome refuses cross-file font loads over file:// even when the folder
-   IS intact. Costs ~340 KB of base64 and buys a file that always looks right. */
+function assetData(file) {
+  return `data:image/png;base64,${fs.readFileSync(path.join(ROOT, file)).toString('base64')}`;
+}
+
 function inlineFonts(css) {
-  return css.replace(/url\('fonts\/([^']+)'\)/g, (whole, file) => {
-    const abs = path.join(__dirname, 'fonts', file);
-    if (!fs.existsSync(abs)) {
-      console.error(`  MISSING FONT: fonts/${file} — refusing to build a half-branded file.`);
-      process.exit(1);
-    }
-    const b64 = fs.readFileSync(abs).toString('base64');
-    console.log(`  inlined fonts/${file} (${(b64.length / 1024).toFixed(0)} KB base64)`);
-    return `url('data:font/ttf;base64,${b64}')`;
+  let count = 0;
+  const output = css.replace(/url\('\.\.\/fonts\/([^']+)'\)/g, (_, file) => {
+    count++;
+    const font = fs.readFileSync(path.join(ROOT, 'fonts', file)).toString('base64');
+    return `url('data:font/ttf;base64,${font}')`;
   });
+  if (count !== 4) throw new Error(`Expected four local fonts, found ${count}`);
+  return output;
 }
 
-// Keep CnF's supplied artwork in the portable build too. The committed,
-// downscaled derivatives preserve the original untracked source artwork while
-// keeping the one-file app small enough to email or carry on a USB stick.
-function inlineAsset(file) {
-  const abs = path.join(__dirname, file);
-  if (!fs.existsSync(abs)) throw new Error(`Missing branding asset: ${file}`);
-  return `data:image/png;base64,${fs.readFileSync(abs).toString('base64')}`;
-}
-
-const banner = `/*! PHUCK QR v${VERSION} — CnF Works © 2026 — MIT
- *  Bundled: qrcode-generator (Kazuhiko Arase, MIT) · jsQR (Cosmo Wolfe, Apache-2.0)
- *  QR Code is a registered trademark of DENSO WAVE INCORPORATED.
- *  Everything below runs locally. There is no network code in this file. */\n`;
-
-const vendor = banner + R('vendor/qrcode.min.js') + '\n;\n' + R('vendor/jsQR.min.js') +
+const banner = `/*! PHUCK QR v${version} — CnF Works © 2026 — MIT\n` +
+  ' * Bundled: qrcode-generator (Kazuhiko Arase, MIT) · jsQR (Cosmo Wolfe, Apache-2.0)\n' +
+  ' * QR Code is a registered trademark of DENSO WAVE INCORPORATED.\n' +
+  ' * Everything below runs locally. There is no network code in this file. */\n';
+const vendor = banner + read('vendor/qrcode.min.js') + '\n;\n' + read('vendor/jsQR.min.js') +
   '\n;window.jsQR = window.jsQR || (typeof jsQR !== "undefined" ? jsQR : null);\n';
+const css = inlineFonts(read('src/app.css'));
+const js = Object.fromEntries(scripts.map(name => [name, read(`src/js/${name}.js`).replaceAll('{{VERSION}}', version)]));
+const html = read('src/index.html')
+  .replaceAll('{{APP_ICON}}', assetData('assets/phuckqr-favicon.png'))
+  .replaceAll('{{BRAND_LOGO}}', assetData('assets/phuck qr logo.png'))
+  .replaceAll('{{VERSION}}', version);
 
-const html = R('src/index.html')
-  .replace('/*{{CSS}}*/', () => inlineFonts(R('src/app.css')))
-  .replace('/*{{VENDOR}}*/', () => vendor)
-  .replace('/*{{APP}}*/', () => R('src/app.js'))
-  .replaceAll('{{BRAND_LOGO}}', inlineAsset('assets/phuckqr-brand.png'))
-  .replaceAll('{{APP_ICON}}', inlineAsset('assets/phuckqr-favicon.png'))
-  .replaceAll('{{VERSION}}', VERSION);
+if (/\{\{[A-Z_]+\}\}/.test(html) || /\{\{[A-Z_]+\}\}/.test(Object.values(js).join(''))) {
+  throw new Error('An unresolved template marker remains in the app.');
+}
 
-const out = path.join(__dirname, 'PhuckQR.html');
-fs.writeFileSync(out, html);
-const kb = (fs.statSync(out).size / 1024).toFixed(0);
-console.log(`Phuck QR portable HTML — ${kb} KB, single file, fonts embedded, zero dependencies at runtime.`);
+fs.rmSync(runtime, { recursive: true, force: true });
+for (const dir of ['css', 'js', 'vendor']) fs.mkdirSync(path.join(runtime, dir), { recursive: true });
+fs.writeFileSync(path.join(runtime, 'PhuckQR.html'), html);
+fs.writeFileSync(path.join(runtime, 'css/app.css'), css);
+fs.writeFileSync(path.join(runtime, 'vendor/qr-libs.js'), vendor);
+for (const name of scripts) fs.writeFileSync(path.join(runtime, `js/${name}.js`), js[name]);
+fs.cpSync(path.join(ROOT, 'fonts'), path.join(runtime, 'fonts'), { recursive: true });
+
+let portable = html.replace('<link rel="stylesheet" href="css/app.css">', `<style>\n${css}\n</style>`);
+portable = portable.replace('<script src="vendor/qr-libs.js"></script>', `<script>\n${vendor}\n</script>`);
+for (const name of scripts) {
+  portable = portable.replace(`<script src="js/${name}.js"></script>`, `<script>\n${js[name]}\n</script>`);
+}
+if (/<(?:script|link)\b[^>]+(?:src|href)="(?:js|css|vendor)\//.test(portable)) {
+  throw new Error('The portable HTML still points to a separate code file.');
+}
+fs.writeFileSync(path.join(ROOT, 'PhuckQR.html'), portable);
+console.log(`Built Phuck QR ${version}: portable HTML and native resources from src/.`);

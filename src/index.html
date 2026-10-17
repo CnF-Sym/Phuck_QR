@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" id="appIcon" type="image/png" href="{{APP_ICON}}">
 <title>PHUCK QR — CnF Works</title>
-<style>/*{{CSS}}*/</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div class="shell">
@@ -15,7 +15,7 @@
   <header class="masthead">
     <div class="brand">
       <img class="brand-art" src="{{BRAND_LOGO}}" alt="Phuck QR by CnF Works">
-      <div class="wordmark" id="wordmark">Phuck <span class="qr">QR</span></div>
+      <div class="wordmark" id="wordmark" hidden>Phriendly <span class="qr">QR</span></div>
       <div class="tagline" id="tagline">codes that don't expire.<br><b>data that never leaves the machine.</b></div>
     </div>
     <div class="mast-right">
@@ -151,6 +151,7 @@
                 <div class="range-row"><input type="range" id="printMm" min="10" max="200" value="40" step="1"><span class="range-val" id="printMmVal">40 mm</span></div>
               </div>
             </div>
+            <div class="print-reliability" id="printReliability" role="status" aria-live="polite"></div>
             <div class="hint" id="dpiHint"></div>
           </div>
         </details>
@@ -205,7 +206,7 @@
             <button class="btn green" id="projectSave">Save current project</button>
             <button class="btn ghost" id="projectExport">Download project file</button>
           </div>
-          <div class="hint">Projects stay in this browser on this Mac. Download a <code>.phuckqr</code> file to back one up, move it, or send it to somebody else.</div>
+          <div class="hint">Projects stay locally on this Mac. Nothing is uploaded. Download a <code>.phuckqr</code> file to back one up, move it, or send it to somebody else.</div>
         </div>
         <div class="card">
           <div class="card-title">Bring one back</div>
@@ -225,7 +226,7 @@
         </div>
         <div class="card">
           <div class="card-title">Recent activity</div>
-          <label class="check"><input type="checkbox" id="historyEnabled"> Remember created and decoded codes on this Mac</label>
+          <label class="check"><input type="checkbox" id="historyEnabled"> Remember created and decoded codes on this Mac <span class="privacy-default">(off by default)</span></label>
           <label class="check"><input type="checkbox" id="privateSession"> Private session — do not save projects, history, or settings</label>
           <div class="btn-row" style="margin:12px 0"><button class="btn ghost" id="historyClear">Clear activity</button></div>
           <div class="btn-row" style="margin:12px 0"><button class="btn ghost" id="clearLocalData">Clear saved projects and activity</button></div>
@@ -404,7 +405,19 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
 <div class="sr" id="appNotice" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <canvas id="workCanvas" class="sr"></canvas>
-<script>/*{{VENDOR}}*/</script>
-<script>/*{{APP}}*/</script>
+<script src="vendor/qr-libs.js"></script>
+<script src="js/core.js"></script>
+<script src="js/payloads.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/painters.js"></script>
+<script src="js/compose.js"></script>
+<script src="js/model.js"></script>
+<script src="js/verification.js"></script>
+<script src="js/render.js"></script>
+<script src="js/exports.js"></script>
+<script src="js/batch.js"></script>
+<script src="js/decode.js"></script>
+<script src="js/relay.js"></script>
+<script src="js/wiring.js"></script>
 </body>
 </html>

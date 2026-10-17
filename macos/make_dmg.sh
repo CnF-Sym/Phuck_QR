@@ -1,6 +1,7 @@
 #!/bin/bash
 # Makes a drag-to-Applications DMG. Optional notarization uses your existing keychain profile.
 set -euo pipefail
+export COPYFILE_DISABLE=1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/PhuckQR.app"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
