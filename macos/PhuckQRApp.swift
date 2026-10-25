@@ -5,9 +5,15 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
     private var window: NSWindow!
     private var webView: WKWebView!
     private var appFolder: URL!
+    private var web: CnFWebKit!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let config = WKWebViewConfiguration()
+        // CnF rule: nothing in ~/Library/WebKit. Settings, projects and history (the page's localStorage) are
+        // kept in CnF-Libraries-Installs/Phuck QR/Settings/web-storage.json; the first launch of this build
+        // copies them over from the old WebKit store.
+        web = CnFWebKit(storageFile: CnFLibraries.folder("Phuck QR", "Settings")
+            .appendingPathComponent("web-storage.json"))
+        let config = web.configuration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -36,6 +42,11 @@ final class PhuckQRApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // CnF rule: remove what macOS itself drops in ~/Library under this bundle ID (incl. the old WebKit store).
+    func applicationWillTerminate(_ notification: Notification) {
+        CnFLibraries.removeSystemLeftovers()
+    }
 
     // Keep the web view confined to its bundled HTML. Deliberately opened web
     // links leave the app for the user's normal browser; all other schemes and
