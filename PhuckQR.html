@@ -1060,7 +1060,7 @@ const TYPES = [
       F.half(F.text('org', 'Company', 'CnF Works')), F.half(F.text('title', 'Job title', 'Founder')),
       F.half(F.text('phone', 'Mobile', '+1 555 010 0000', { type: 'tel' })),
       F.half(F.text('work', 'Work phone', '', { type: 'tel' })),
-      F.text('email', 'Email', 'hello@cnfworks.com', { type: 'email' }),
+      F.text('email', 'Email', 'name@example.com', { type: 'email' }),
       F.text('url', 'Website', 'https://cnfworks.com'),
       F.text('addr', 'Street address', '1 Neon Street'),
       F.half(F.text('city', 'City', 'Brooklyn')), F.half(F.text('zip', 'Postcode', '11201')),
@@ -1088,7 +1088,7 @@ const TYPES = [
   },
   {
     id: 'email', name: 'Email', icon: ICON.mail,
-    fields: [F.text('to', 'To', 'hello@cnfworks.com', { type: 'email' }), F.text('subject', 'Subject', 'Hello'), F.area('body', 'Message', '')],
+    fields: [F.text('to', 'To', 'name@example.com', { type: 'email' }), F.text('subject', 'Subject', 'Hello'), F.area('body', 'Message', '')],
     build: (v) => {
       if (!v.to) return '';
       const q = [];
