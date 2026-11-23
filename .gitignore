@@ -21,3 +21,6 @@ CLAUDE.md
 # The shipped faces themselves are OFL/Apache-2.0 and ARE committed, so a
 # clean clone builds a byte-identical PhuckQR.html.
 fonts/_licences-and-receipts/
+
+# Added by GYST cleanup (Nov 2026)
+.env
