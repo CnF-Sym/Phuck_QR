@@ -106,7 +106,7 @@ function layout(geo, opts) {
   const q = geo.total;                 // code block, module units
   const hasCap = !!opts.caption;
   let padX = 0, padY = 0, capH = 0, capPad = 0;
-  if (opts.frame === 'plate') { padX = padY = 1.6; }
+  if (opts.frame === 'plate') { padX = padY = 1.6; if (hasCap) capH = 3.0; }
   if (opts.frame === 'banner' && hasCap) { padX = padY = 1.2; capH = 3.4; }
   if (opts.frame === 'pill' && hasCap) { padX = padY = 1.4; capH = 3.6; capPad = 1.0; }
   if (opts.frame === 'none' && hasCap) { capH = 3.0; }

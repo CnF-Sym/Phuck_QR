@@ -1,14 +1,16 @@
 # Phuck QR — Open Issues
 
-Updated: 2026-09-07
+Updated: 2026-11-24 (v1.5.0)
 
 This file tracks the remaining work required before Phuck QR is ready for public distribution.
 
 ## Blocking release issues
 
+- [ ] Build the 1.5.0 native wrapper on the MacBook (new Edit/Window menus, file pickers, clipboard, .phuckqr opening) and click through it once. The web app passed 134 automated checks in Chromium; the Swift changes were not compiled in that run.
+
 - [ ] Install/select a matching Apple Swift/Xcode toolchain so the native wrapper compiles reliably.
-- [ ] Install Playwright and run `tests/verify.js` successfully.
-- [ ] Run `tests/exports.js` successfully and inspect all generated files.
+- [x] Install Playwright and run `tests/verify.js` successfully.
+- [x] Run `tests/exports.js` successfully and inspect all generated files.
 - [ ] Build and verify the final app as arm64-only.
 - [ ] Sign the app with a Developer ID Application certificate.
 - [ ] Notarize the DMG with `notarytool`.
@@ -36,14 +38,14 @@ This file tracks the remaining work required before Phuck QR is ready for public
 - [ ] Verify every saved PNG, SVG, PDF, sticker sheet, and batch ZIP.
 - [ ] Verify project save, open, replace, delete, and portable `.phuckqr` import/export.
 - [ ] Verify decode workflow for dropped images and pasted images.
-- [ ] Verify batch CSV parsing with quoted commas, Unicode, empty rows, and malformed rows.
-- [ ] Verify the link preview warnings and confirm no link is opened unintentionally.
-- [ ] Verify local activity history can be disabled and cleared.
+- [x] Verify batch CSV parsing with quoted commas, Unicode, empty rows, and malformed rows.
+- [x] Verify the link preview warnings and confirm no link is opened unintentionally.
+- [x] Verify local activity history can be disabled and cleared.
 - [ ] Verify offline operation with networking unavailable.
 
 ## UI and accessibility QA
 
-- [ ] Inspect the app at 760×620, the current minimum window size.
+- [x] Inspect the app at 760×620, the current minimum window size.
 - [ ] Inspect the app on a 13-inch MacBook display.
 - [ ] Test light/dark system appearance and Home/Office modes.
 - [ ] Test increased text size and keyboard-only navigation.

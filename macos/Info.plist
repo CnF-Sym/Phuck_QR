@@ -10,17 +10,29 @@
   <key>CFBundleName</key><string>Phuck QR</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <!-- Overwritten from ../VERSION by build_macos_app.sh. Keep in step anyway. -->
-  <key>CFBundleShortVersionString</key><string>1.4.0</string>
-  <key>CFBundleVersion</key><string>140</string>
+  <key>CFBundleShortVersionString</key><string>1.5.0</string>
+  <key>CFBundleVersion</key><string>150</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 CnF Works · MIT</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>CFBundleDocumentTypes</key>
   <array><dict>
-    <key>CFBundleTypeName</key><string>PhuckQR Project</string>
+    <key>CFBundleTypeName</key><string>Phuck QR Project</string>
     <key>CFBundleTypeExtensions</key><array><string>phuckqr</string></array>
+    <key>LSItemContentTypes</key><array><string>com.cnfworks.phuckqr.project</string></array>
     <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Owner</string>
+  </dict></array>
+  <key>UTExportedTypeDeclarations</key>
+  <array><dict>
+    <key>UTTypeIdentifier</key><string>com.cnfworks.phuckqr.project</string>
+    <key>UTTypeDescription</key><string>Phuck QR Project</string>
+    <key>UTTypeConformsTo</key><array><string>public.json</string></array>
+    <key>UTTypeTagSpecification</key><dict>
+      <key>public.filename-extension</key><array><string>phuckqr</string></array>
+    </dict>
   </dict></array>
 </dict>
 </plist>

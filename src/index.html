@@ -41,64 +41,25 @@
   <section class="panel" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" tabindex="-1">
     <div class="studio">
       <div>
-        <div class="card">
+        <div class="card hue-cyan">
           <div class="card-title"><span class="n">1</span> What's in the code</div>
           <div class="types" id="typeGrid"></div>
           <div id="typeForm"></div>
         </div>
 
-        <details class="fold" id="foldStyle">
-          <summary>2 · Look</summary>
+        <details class="fold hue-pink" id="foldStyle">
+          <summary><span class="n">2</span> Look</summary>
           <div class="fold-body">
-            <div class="grid2">
-              <div>
-                <label>Code colour</label>
-                <div class="color-row"><input type="color" id="fg" value="#000000"><input type="text" id="fgHex" value="#000000" spellcheck="false"></div>
-              </div>
-              <div>
-                <label>Background</label>
-                <div class="color-row"><input type="color" id="bg" value="#ffffff"><input type="text" id="bgHex" value="#ffffff" spellcheck="false"></div>
-              </div>
-            </div>
-            <label class="check"><input type="checkbox" id="transparent"> Transparent background (PNG &amp; SVG)</label>
-            <div class="grid2">
-              <div>
-                <label>Gradient</label>
-                <select id="gradient">
-                  <option value="none">Solid colour</option>
-                  <option value="horizontal">Left → right</option>
-                  <option value="vertical">Top → bottom</option>
-                  <option value="diagonal">Diagonal</option>
-                </select>
-              </div>
-              <div>
-                <label>Gradient end</label>
-                <div class="color-row"><input type="color" id="gradientTo" value="#19e5ff"><input type="text" id="gradientToHex" value="#19E5FF" spellcheck="false"></div>
-              </div>
-            </div>
-            <div class="hint" id="gradientHint">Gradients are re-scanned before export. PNG and SVG preserve them; PDF uses the first colour for dependable print output.</div>
-
-            <label>Module shape</label>
-            <div class="seg" id="segModule">
-              <button data-v="square" aria-pressed="true">Square</button>
-              <button data-v="rounded" aria-pressed="false">Rounded</button>
-              <button data-v="dots" aria-pressed="false">Dots</button>
-            </div>
-
-            <label>Corner eyes</label>
-            <div class="seg" id="segEye">
-              <button data-v="square" aria-pressed="true">Square</button>
-              <button data-v="rounded" aria-pressed="false">Rounded</button>
-              <button data-v="circle" aria-pressed="false">Circle</button>
-            </div>
+            <label>Quick looks <span class="lbl-note">(every one is scan-tested)</span></label>
+            <div class="looks" id="looks"></div>
 
             <div class="grid2">
               <div>
-                <label>Eye colour</label>
-                <div class="color-row"><input type="color" id="eyeColor" value="#000000"><input type="text" id="eyeHex" value="#000000" spellcheck="false"></div>
+                <label for="caption">Caption <span class="lbl-note">(optional)</span></label>
+                <input type="text" id="caption" placeholder="Scan me" maxlength="48">
               </div>
               <div>
-                <label>Frame</label>
+                <label for="frame">Frame</label>
                 <select id="frame">
                   <option value="none">None</option>
                   <option value="plate">Rounded plate</option>
@@ -108,24 +69,72 @@
               </div>
             </div>
 
-            <label for="caption">Caption</label>
-            <input type="text" id="caption" placeholder="SCAN ME" maxlength="48">
-
-            <label>Centre logo</label>
+            <label>Logo in the middle <span class="lbl-note">(optional)</span></label>
             <div class="btn-row">
               <button class="btn ghost" id="logoPick">Choose image…</button>
               <button class="btn ghost" id="logoClear" disabled>Remove</button>
             </div>
             <input type="file" id="logoFile" accept="image/*" class="sr">
-            <div class="hint" id="logoHint">PNG, JPG or SVG. Error correction jumps to <b>H</b> automatically, and the export is
-              re-scanned to prove the logo didn't kill the code.</div>
-            <label>Logo size</label>
-            <div class="range-row"><input type="range" id="logoSize" min="8" max="30" value="18" step="1"><span class="range-val" id="logoSizeVal">18%</span></div>
+            <div id="logoSizeRow" hidden>
+              <label for="logoSize">Logo size</label>
+              <div class="range-row"><input type="range" id="logoSize" min="8" max="30" value="18" step="1"><span class="range-val" id="logoSizeVal">18%</span></div>
+            </div>
+            <div class="hint" id="logoHint">PNG, JPG, WebP or GIF. The code gets re-checked so the logo can't break it.</div>
+
+            <details class="sub" id="foldCustom">
+              <summary>Colours &amp; shapes</summary>
+              <div class="sub-body">
+                <div class="grid2">
+                  <div>
+                    <label>Code colour</label>
+                    <div class="color-row"><input type="color" id="fg" value="#000000" aria-label="Code colour"><input type="text" id="fgHex" value="#000000" spellcheck="false" aria-label="Code colour hex"></div>
+                  </div>
+                  <div>
+                    <label>Background</label>
+                    <div class="color-row"><input type="color" id="bg" value="#ffffff" aria-label="Background colour"><input type="text" id="bgHex" value="#ffffff" spellcheck="false" aria-label="Background colour hex"></div>
+                  </div>
+                </div>
+                <label class="check"><input type="checkbox" id="transparent"> Transparent background (PNG &amp; SVG)</label>
+                <div class="grid2">
+                  <div>
+                    <label for="gradient">Gradient</label>
+                    <select id="gradient">
+                      <option value="none">Solid colour</option>
+                      <option value="horizontal">Left → right</option>
+                      <option value="vertical">Top → bottom</option>
+                      <option value="diagonal">Diagonal</option>
+                    </select>
+                  </div>
+                  <div id="gradientToRow">
+                    <label>Gradient end</label>
+                    <div class="color-row"><input type="color" id="gradientTo" value="#19e5ff" aria-label="Gradient end colour"><input type="text" id="gradientToHex" value="#19E5FF" spellcheck="false" aria-label="Gradient end hex"></div>
+                  </div>
+                </div>
+
+                <label>Pattern shape</label>
+                <div class="seg" id="segModule">
+                  <button data-v="square" aria-pressed="true">Square</button>
+                  <button data-v="rounded" aria-pressed="false">Rounded</button>
+                  <button data-v="dots" aria-pressed="false">Dots</button>
+                </div>
+
+                <label>Corner squares</label>
+                <div class="seg" id="segEye">
+                  <button data-v="square" aria-pressed="true">Square</button>
+                  <button data-v="rounded" aria-pressed="false">Rounded</button>
+                  <button data-v="circle" aria-pressed="false">Circle</button>
+                </div>
+
+                <label>Corner colour</label>
+                <div class="color-row half"><input type="color" id="eyeColor" value="#000000" aria-label="Corner colour"><input type="text" id="eyeHex" value="#000000" spellcheck="false" aria-label="Corner colour hex"></div>
+                <div class="hint">Every change is re-scanned. If it stops working, “Fix it for me” shows up under the preview.</div>
+              </div>
+            </details>
           </div>
         </details>
 
-        <details class="fold" id="foldTech">
-          <summary>3 · Print &amp; precision</summary>
+        <details class="fold hue-banana" id="foldTech">
+          <summary><span class="n">3</span> Print &amp; precision</summary>
           <div class="fold-body">
             <label>Error correction</label>
             <div class="seg" id="segEc">
@@ -137,7 +146,7 @@
             <div class="hint">How much of the code can be scratched, wet or covered and still read. <b>H</b> for stickers,
               anything outdoors, or any code with a logo.</div>
 
-            <label>Quiet zone</label>
+            <label>Blank border <span class="lbl-note">(quiet zone)</span></label>
             <div class="range-row"><input type="range" id="margin" min="0" max="10" value="4" step="1"><span class="range-val" id="marginVal">4 mod</span></div>
             <div class="hint">The blank border. Below <b>4</b> some scanners get confused; below 2 many refuse outright.</div>
 
@@ -156,8 +165,8 @@
           </div>
         </details>
 
-        <details class="fold" id="foldRaw">
-          <summary>Raw payload</summary>
+        <details class="fold hue-slime" id="foldRaw">
+          <summary>Exact text in the code</summary>
           <div class="fold-body">
             <textarea id="rawOut" class="mono" readonly rows="4"></textarea>
             <div class="btn-row" style="margin-top:11px">
@@ -172,23 +181,30 @@
       <!-- stage -->
       <div class="stage-col">
         <div class="stage">
-          <div class="plate"><canvas id="stageCanvas" width="312" height="312"></canvas></div>
+          <div class="tv">
+            <span class="ant" aria-hidden="true"></span>
+            <div class="screen"><div class="plate"><canvas id="stageCanvas" width="312" height="312" role="img" aria-label="QR code preview"></canvas></div></div>
+            <div class="tv-foot" aria-hidden="true"><span class="ch">CH 3</span><span class="knob"></span><span class="knob"></span></div>
+          </div>
           <div class="verdict busy" id="verdict" role="status" aria-live="polite" aria-atomic="true"><span class="dot"></span><span id="verdictText">Waiting…</span><span class="sub" id="verdictSub"></span></div>
+          <div class="exports">
+            <button class="btn amber full" id="safeDesign" hidden aria-label="Adjust the design as little as possible so it scans reliably">⚡ Fix it for me</button>
+            <button class="btn green" id="savePng" aria-label="Download scan-verified PNG" title="⌘S">Save PNG</button>
+            <button class="btn" id="saveSvg" aria-label="Download scan-verified SVG" title="⌘⇧S">SVG</button>
+            <button class="btn purple" id="savePdf" aria-label="Download scan-verified PDF" title="⌘P">PDF</button>
+            <button class="btn ghost" id="copyPng" aria-label="Copy QR image to clipboard">Copy</button>
+            <button class="btn ghost full" id="saveSheet" aria-label="Download scan-verified sticker sheet PDF">Sticker sheet PDF</button>
+          </div>
+          <div class="talk" id="talk"></div>
+          <details class="sub mini">
+            <summary>Code details</summary>
           <div class="stats">
             <div class="stat"><div class="v" id="stVersion">—</div><div class="k">Version</div></div>
             <div class="stat"><div class="v" id="stModules">—</div><div class="k">Modules</div></div>
             <div class="stat"><div class="v" id="stBytes">—</div><div class="k">Bytes</div></div>
             <div class="stat"><div class="v" id="stEc">M</div><div class="k">EC</div></div>
           </div>
-          <div class="exports">
-            <button class="btn ghost" id="safeDesign" aria-label="Automatically adjust the design for reliable scanning">Make it scan reliably</button>
-            <button class="btn green" id="savePng" aria-label="Download scan-verified PNG">PNG</button>
-            <button class="btn" id="saveSvg" aria-label="Download scan-verified SVG">SVG</button>
-            <button class="btn purple" id="savePdf" aria-label="Download scan-verified PDF">PDF</button>
-            <button class="btn ghost" id="copyPng" aria-label="Copy QR image to clipboard">Copy</button>
-            <button class="btn pink full" id="saveSheet" aria-label="Download scan-verified sticker sheet PDF">Sticker sheet PDF</button>
-          </div>
-          <div class="talk" id="talk"></div>
+          </details>
         </div>
       </div>
     </div>
@@ -259,6 +275,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
           <label class="check"><input type="checkbox" id="batchSheet" checked> Add a contact-sheet PDF</label>
           <div class="btn-row" style="margin-top:16px">
             <button class="btn green" id="batchRun">Build the ZIP</button>
+            <button class="btn pink" id="batchStop" hidden>Stop</button>
             <button class="btn ghost" id="batchClear">Clear</button>
           </div>
           <div class="bar"><i id="batchBar"></i></div>
@@ -287,7 +304,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
           <div class="card-title"><span class="n">1</span> Read a code back</div>
           <div class="drop" id="decDrop">
             <div class="big">Drop a QR image</div>
-            <div>PNG, JPG, GIF, WebP — or click to choose · or just paste with ⌘V</div>
+            <div>PNG, JPG, GIF, WebP — click to choose, or just paste with ⌘V</div>
           </div>
           <input type="file" id="decFile" accept="image/*" class="sr">
           <div id="decResult"></div>
@@ -317,8 +334,8 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
             <p>The paid tools' one real trick is the <strong>dynamic code</strong>: change where it points after it's
               printed. They do it by pointing the code at <em>their</em> server, which is exactly why the code dies the
               day you stop paying.</p>
-            <p>The QR code itself never expires. The destination still depends on the domain and hosting <strong>you</strong> control. This tab writes a page that
-              page for you. Change the destination later by editing one line. Nobody can switch it off.</p>
+            <p>Here the code points at a page on a domain <strong>you</strong> control, and this tab writes that page for you.
+              Change the destination later by editing one line. As long as your domain is up, nobody can switch it off.</p>
           </div>
           <label for="relayUrl">The address you'll print (a page you control)</label>
           <input type="url" id="relayUrl" placeholder="https://cnfworks.com/go/summer" value="https://cnfworks.com/go/summer">
@@ -379,7 +396,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
         </table>
 
         <h3>Keyboard</h3>
-        <p><code>⌘S</code> PNG · <code>⌘⇧S</code> SVG · <code>⌘P</code> PDF · <code>⌘V</code> paste an image into Decode.</p>
+        <p><code>⌘S</code> PNG · <code>⌘⇧S</code> SVG · <code>⌘P</code> PDF · <code>⌘O</code> decode an image file · <code>⌘⇧O</code> open a project · <code>⌘V</code> paste an image to decode it.</p>
 
         <h3>Credits &amp; licences</h3>
         <p><span class="pname">PHUCK QR</span> is MIT licensed. It bundles <strong>qrcode-generator</strong> by Kazuhiko Arase (MIT) for encoding and
@@ -388,7 +405,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
           (Omnibus-Type), all under the SIL Open Font License 1.1 and embedded directly in this file.</p>
         <p>QR Code is a registered trademark of DENSO WAVE INCORPORATED. CnF Works is not affiliated with, endorsed by,
           or connected to Denso Wave.</p>
-        <p>Lives beside <strong class="sib-pdf">Phuck PDF</strong> and <strong class="sib-heic">Phuck HEIC</strong> in the CnF Works family of free
+        <p>Part of the CnF Works family of free
           tools for the file formats that get in the way.</p>
       </div>
     </div>
@@ -414,6 +431,7 @@ WIFI:T:WPA;S:Kitchen;P:hunter2;;"></textarea>
 <script src="js/model.js"></script>
 <script src="js/verification.js"></script>
 <script src="js/render.js"></script>
+<script src="js/looks.js"></script>
 <script src="js/exports.js"></script>
 <script src="js/batch.js"></script>
 <script src="js/decode.js"></script>

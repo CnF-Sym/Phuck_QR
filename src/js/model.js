@@ -11,7 +11,8 @@ function currentOpts() {
   return {
     fg: CFG.fg, bg: CFG.bg, eyeColor: CFG.eyeColor, module: CFG.module, eye: CFG.eye,
     ec, margin: CFG.margin, caption: cap, frame: CFG.frame, logoSize: CFG.logoSize,
-    transparent: CFG.transparent, gradient: CFG.gradient, gradientTo: CFG.gradientTo
+    transparent: CFG.transparent, gradient: CFG.gradient, gradientTo: CFG.gradientTo,
+    logoAspect: logoImg && logoImg.naturalHeight ? logoImg.naturalWidth / logoImg.naturalHeight : 1
   };
 }
 

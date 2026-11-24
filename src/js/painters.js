@@ -29,9 +29,12 @@ function CanvasPainter(ctx, scale, ox, oy) {
       g.addColorStop(0, from); g.addColorStop(1, to);
       ctx.fillStyle = g; ctx.beginPath(); trace(path, ctx, X, Y, scale); ctx.fill('nonzero');
     },
-    text(str, x, y, size, color, align) {
+    text(str, x, y, size, color, align, maxW) {
       ctx.fillStyle = color;
-      ctx.font = `900 ${size * scale}px Nunito, "Avenir Next", system-ui, sans-serif`;
+      let px = size * scale;
+      ctx.font = `900 ${px}px Nunito, "Avenir Next", system-ui, sans-serif`;
+      // The estimate in compose is close; measuring makes it exact on canvas.
+      if (maxW) { const w = ctx.measureText(str).width, lim = maxW * scale; if (w > lim) { px *= lim / w; ctx.font = `900 ${px}px Nunito, "Avenir Next", system-ui, sans-serif`; } }
       ctx.textAlign = align || 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(str, X(x), Y(y));
@@ -77,6 +80,26 @@ function SvgPainter(out) {
     image(dataUrl, x, y, w, h) { out.push(`<image href="${dataUrl}" x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" preserveAspectRatio="none"/>`); }
   };
 }
+/* PDF text uses the built-in Helvetica-Bold with WinAnsi encoding. Content
+   streams are written as ASCII, so every other character goes in as an octal
+   escape of its WinAnsi byte — "Café" stays "Café", not "CafÃ©". Characters
+   WinAnsi cannot show (emoji, CJK) become "?" rather than garbage. */
+const WINANSI_EXTRA = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87,
+  0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+  0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A,
+  0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
+function pdfText(str) {
+  let out = '';
+  for (const ch of String(str)) {
+    const cp = ch.codePointAt(0);
+    let b = (cp >= 0x20 && cp < 0x7F) || (cp >= 0xA0 && cp <= 0xFF) ? cp : WINANSI_EXTRA[cp];
+    if (b === undefined) b = 0x3F;
+    if (b === 0x28 || b === 0x29 || b === 0x5C) out += '\\' + String.fromCharCode(b);
+    else if (b < 0x7F) out += String.fromCharCode(b);
+    else out += '\\' + b.toString(8).padStart(3, '0');
+  }
+  return out;
+}
 /** PDF painter. Units are points; y is flipped against page height. */
 function PdfPainter(ops, scale, ox, oy, pageH, res) {
   const X = (v) => ox + v * scale, Y = (v) => pageH - (oy + v * scale);
@@ -102,7 +125,7 @@ function PdfPainter(ops, scale, ox, oy, pageH, res) {
       const width = pts * 0.55 * str.length;
       const tx = align === 'left' ? X(x) : X(x) - width / 2;
       ops.push('q', `${col(color)} rg`, 'BT', `/F1 ${f2(pts)} Tf`, `1 0 0 1 ${f2(tx)} ${f2(Y(y) - pts * 0.35)} Tm`,
-        `(${String(str).replace(/([\\()])/g, '\\$1')}) Tj`, 'ET', 'Q');
+        `(${pdfText(str)}) Tj`, 'ET', 'Q');
     },
     image(name, x, y, w, h) {
       res.push(name);

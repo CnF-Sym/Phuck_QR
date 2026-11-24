@@ -11,11 +11,12 @@ const version = read('VERSION').trim();
 const runtime = path.join(ROOT, '.build', 'PhuckQR');
 const scripts = [
   'core', 'payloads', 'geometry', 'painters', 'compose', 'model',
-  'verification', 'render', 'exports', 'batch', 'decode', 'relay', 'wiring'
+  'verification', 'render', 'looks', 'exports', 'batch', 'decode', 'relay', 'wiring'
 ];
 
 function assetData(file) {
-  return `data:image/png;base64,${fs.readFileSync(path.join(ROOT, file)).toString('base64')}`;
+  const type = file.endsWith('.webp') ? 'image/webp' : 'image/png';
+  return `data:${type};base64,${fs.readFileSync(path.join(ROOT, file)).toString('base64')}`;
 }
 
 function inlineFonts(css) {
@@ -39,7 +40,7 @@ const css = inlineFonts(read('src/app.css'));
 const js = Object.fromEntries(scripts.map(name => [name, read(`src/js/${name}.js`).replaceAll('{{VERSION}}', version)]));
 const html = read('src/index.html')
   .replaceAll('{{APP_ICON}}', assetData('assets/phuckqr-favicon.png'))
-  .replaceAll('{{BRAND_LOGO}}', assetData('assets/phuck qr logo.png'))
+  .replaceAll('{{BRAND_LOGO}}', assetData('assets/phuckqr-logo-web.webp'))
   .replaceAll('{{VERSION}}', version);
 
 if (/\{\{[A-Z_]+\}\}/.test(html) || /\{\{[A-Z_]+\}\}/.test(Object.values(js).join(''))) {
@@ -54,10 +55,12 @@ fs.writeFileSync(path.join(runtime, 'vendor/qr-libs.js'), vendor);
 for (const name of scripts) fs.writeFileSync(path.join(runtime, `js/${name}.js`), js[name]);
 fs.cpSync(path.join(ROOT, 'fonts'), path.join(runtime, 'fonts'), { recursive: true });
 
-let portable = html.replace('<link rel="stylesheet" href="css/app.css">', `<style>\n${css}\n</style>`);
-portable = portable.replace('<script src="vendor/qr-libs.js"></script>', `<script>\n${vendor}\n</script>`);
+// Function replacers: the inlined code is full of $ signs that a string
+// replacement would treat as patterns ($&, $', $1).
+let portable = html.replace('<link rel="stylesheet" href="css/app.css">', () => `<style>\n${css}\n</style>`);
+portable = portable.replace('<script src="vendor/qr-libs.js"></script>', () => `<script>\n${vendor}\n</script>`);
 for (const name of scripts) {
-  portable = portable.replace(`<script src="js/${name}.js"></script>`, `<script>\n${js[name]}\n</script>`);
+  portable = portable.replace(`<script src="js/${name}.js"></script>`, () => `<script>\n${js[name]}\n</script>`);
 }
 if (/<(?:script|link)\b[^>]+(?:src|href)="(?:js|css|vendor)\//.test(portable)) {
   throw new Error('The portable HTML still points to a separate code file.');

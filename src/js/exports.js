@@ -11,34 +11,49 @@ function download(blobOrUrl, name) {
 function canvasBlob(canvas) { return new Promise(res => canvas.toBlob(res, 'image/png')); }
 
 async function savePng() {
-  if (!currentModel) return;
-  if (!verifyModel(currentModel, currentOptsCache, currentPayload).pass) {
-    setVerdict('bad', 'Export failed verification'); say('bad'); return;
-  }
+  if (!ensureVerified()) return;
   const c = document.createElement('canvas');
   renderToCanvas(c, currentModel, currentOptsCache, CFG.exportPx);
   download(await canvasBlob(c), fileStub() + '.png');
   say('saved', 'Scan-verified PNG downloaded.');
 }
 function saveSvg() {
-  if (!currentModel) return;
+  if (!ensureVerified()) return;
   const svg = renderToSvg(currentModel, currentOptsCache);
   download(new Blob([svg], { type: 'image/svg+xml' }), fileStub() + '.svg');
-  say('saved');
+  say('saved', 'Scan-verified SVG downloaded.');
 }
 async function copyPng() {
-  if (!currentModel) return;
+  if (!ensureVerified()) return;
   const c = document.createElement('canvas');
   renderToCanvas(c, currentModel, currentOptsCache, 1200);
+  // The Mac app hands the image straight to the system pasteboard; a browser
+  // uses the Clipboard API.
+  const bridge = nativeBridge('cnfClipboard');
+  if (bridge) { bridge.postMessage({ kind: 'png', data: c.toDataURL('image/png') }); say('saved', 'On the clipboard.'); return; }
   try {
-    const blob = await canvasBlob(c);
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasBlob(c) })]);
     say('saved', 'On the clipboard.');
-  } catch (e) { say('bad', 'Clipboard refused — use PNG instead.'); }
+  } catch (e) { say('oops', 'Clipboard refused — use PNG instead.'); }
+}
+function nativeBridge(name) {
+  try { return window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[name] || null; } catch (e) { return null; }
+}
+/** Copy text everywhere the app offers a Copy button. */
+function copyText(text, done) {
+  const bridge = nativeBridge('cnfClipboard');
+  if (bridge) { bridge.postMessage({ kind: 'text', data: String(text) }); say('saved', done); return; }
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.className = 'sr';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); ok ? say('saved', done) : say('oops', 'Clipboard refused — select the text and copy it by hand.');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(text)).then(() => say('saved', done), fallback);
+  else fallback();
 }
 
 /* ---------- minimal PDF writer (no dependencies) -------------------------- */
-function pdfEscape(s) { return s; }
 function buildPdf(pages) {
   // pages: [{w,h,ops:[],images:{name:{jpeg:Uint8Array,w,h}}}]
   const objs = [];
@@ -115,16 +130,18 @@ function buildPdf(pages) {
 
 function logoJpeg(bgHex) {
   if (!logoImg) return null;
-  const S = 512;
-  const c = document.createElement('canvas'); c.width = c.height = S;
+  // Same shape as the logo itself; compose() places it without stretching.
+  const aspect = logoImg.naturalWidth / logoImg.naturalHeight || 1;
+  const W = aspect >= 1 ? 768 : Math.max(16, Math.round(768 * aspect)), H = aspect >= 1 ? Math.max(16, Math.round(768 / aspect)) : 768;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = bgHex; ctx.fillRect(0, 0, S, S);
-  ctx.drawImage(logoImg, 0, 0, S, S);
+  ctx.fillStyle = bgHex; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(logoImg, 0, 0, W, H);
   const url = c.toDataURL('image/jpeg', 0.92);
   const bin = atob(url.split(',')[1]);
   const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return { jpeg: arr, w: S, h: S };
+  return { jpeg: arr, w: W, h: H };
 }
 
 const PAGE = { letter: [612, 792], a4: [595.28, 841.89] };
@@ -145,7 +162,7 @@ function pdfPageForCode(model, opts, paper, widthMm, opts2) {
   compose(painter, geo, lay, { ...opts, transparent: false }, lj ? 'Im1' : null);
   if (opts2 && opts2.marks) cropMarks(ops, ox, oy, lay.w * scale, lay.h * scale, ph);
   ops.push('q', '0.55 0.55 0.6 rg', 'BT', '/F1 7 Tf', `1 0 0 1 ${f2(ox)} ${f2(28)} Tm`,
-    `(Made with PHUCK QR - CnF Works - offline, no expiry) Tj`, 'ET', 'Q');
+    `(${pdfText('Made with ' + brandName() + ' - CnF Works - offline, no expiry')}) Tj`, 'ET', 'Q');
   return { w: pw, h: ph, ops, images };
 }
 function cropMarks(ops, x, y, w, h, pageH) {
@@ -160,14 +177,14 @@ function cropMarks(ops, x, y, w, h, pageH) {
 }
 
 function savePdf() {
-  if (!currentModel) return;
+  if (!ensureVerified()) return;
   const page = pdfPageForCode(currentModel, currentOptsCache, 'letter', CFG.printMm, { marks: true });
   download(buildPdf([page]), fileStub() + '.pdf');
-  say('saved', 'Crop marks included.');
+  say('saved', `Print-ready PDF at ${CFG.printMm} mm, crop marks included.`);
 }
 
 function saveSheet() {
-  if (!currentModel) return;
+  if (!ensureVerified()) return;
   const opts = { ...currentOptsCache, transparent: false };
   const [pw, ph] = PAGE.letter;
   const geo = buildGeometry(currentModel, opts);
@@ -198,9 +215,9 @@ function saveSheet() {
     }
   }
   ops.push('q', '0.55 0.55 0.6 rg', 'BT', '/F1 7 Tf', `1 0 0 1 ${f2(marginPt)} 22 Tm`,
-    `(${cols * rows} codes at ${CFG.printMm}mm - PHUCK QR - CnF Works) Tj`, 'ET', 'Q');
+    `(${pdfText(cols * rows + ' codes at ' + CFG.printMm + 'mm - ' + brandName() + ' - CnF Works')}) Tj`, 'ET', 'Q');
   download(buildPdf([{ w: pw, h: ph, ops, images, forms }]), fileStub() + '-sheet.pdf');
-  say('saved', `${cols * rows} to a page.`);
+  say('saved', `Sticker sheet: ${cols * rows} to a page.`);
 }
 
 /* ---------- store-only ZIP writer ----------------------------------------- */
@@ -215,6 +232,9 @@ function crc32(buf) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 function zip(files) { // [{name, data:Uint8Array}]
+  const now = new Date();
+  const DOS_TIME = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const DOS_DATE = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
   const enc = new TextEncoder();
   const locals = [], central = [];
   let offset = 0;
@@ -224,7 +244,7 @@ function zip(files) { // [{name, data:Uint8Array}]
     const lh = new Uint8Array(30 + name.length);
     const dv = new DataView(lh.buffer);
     dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
-    dv.setUint16(8, 0, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0x21, true);
+    dv.setUint16(8, 0, true); dv.setUint16(10, DOS_TIME, true); dv.setUint16(12, DOS_DATE, true);
     dv.setUint32(14, crc, true); dv.setUint32(18, len, true); dv.setUint32(22, len, true);
     dv.setUint16(26, name.length, true); dv.setUint16(28, 0, true);
     lh.set(name, 30);
@@ -232,7 +252,7 @@ function zip(files) { // [{name, data:Uint8Array}]
     const ch = new Uint8Array(46 + name.length);
     const cv = new DataView(ch.buffer);
     cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-    cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0x21, true);
+    cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, DOS_TIME, true); cv.setUint16(14, DOS_DATE, true);
     cv.setUint32(16, crc, true); cv.setUint32(20, len, true); cv.setUint32(24, len, true);
     cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
     ch.set(name, 46);

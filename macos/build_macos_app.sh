@@ -27,7 +27,7 @@ cp -R "$ROOT/.build/PhuckQR/." "$CONTENTS/Resources/PhuckQR/"
 # Keep compiler caches inside the project so a restricted or fresh build
 # machine does not fail while trying to write to a user-global cache path.
 mkdir -p "$ROOT/.build/module-cache"
-xcrun swiftc -O -module-cache-path "$ROOT/.build/module-cache" -framework Cocoa -framework WebKit macos/PhuckQRApp.swift macos/main.swift macos/CnFLibraries.swift macos/CnFWebKit.swift -o "$CONTENTS/MacOS/PhuckQR"
+xcrun swiftc -O -whole-module-optimization -target arm64-apple-macosx13.0 -module-cache-path "$ROOT/.build/module-cache" -framework Cocoa -framework WebKit macos/PhuckQRApp.swift macos/main.swift macos/CnFLibraries.swift macos/CnFWebKit.swift -o "$CONTENTS/MacOS/PhuckQR"
 
 # Never accidentally ship a universal or Intel binary from this arm64-only project.
 ARCHS="$(file "$CONTENTS/MacOS/PhuckQR")"

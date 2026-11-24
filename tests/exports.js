@@ -26,6 +26,7 @@ const FILE = 'file://' + path.join(__dirname, '..', 'PhuckQR.html');
   };
 
   // styled code so the exports exercise curves, eyes and a caption
+  await p.click('#foldCustom > summary');   // shapes live under "Colours & shapes"
   await p.click('#segModule [data-v="rounded"]');
   await p.click('#segEye [data-v="circle"]');
   await p.fill('#caption', 'SCAN ME');

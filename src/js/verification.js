@@ -98,6 +98,22 @@ function decodeCanvas(canvas, cfg) {
     hit = attempt(hard);
     if (hit) return hit;
   }
+
+  // Phone cameras judge each spot against its neighbourhood, not one fixed
+  // cut-off for the whole image. Without this, light colours and gradients
+  // (yellow, pastel ends) flip to white and a code a phone reads gets refused.
+  // Truly faint codes are still stopped by the contrast floor in render.js.
+  const win = mod ? Math.max(4, Math.round(mod * 2)) : 8;
+  const softR = mod ? Math.max(1, Math.round(mod * 0.45)) : 2;
+  for (const plane of [grey, boxBlur(grey, W, H, softR)]) {
+    const local = boxBlur(plane, W, H, win);
+    const hard = new Uint8ClampedArray(plane.length);
+    for (let p = 0; p < plane.length; p++) {
+      hard[p] = plane[p] < local[p] - Math.max(8, local[p] * 0.06) ? 0 : 255;
+    }
+    hit = attempt(hard);
+    if (hit) return hit;
+  }
   return null;
 }
 
@@ -122,7 +138,7 @@ function verifyModel(model, opts, expected) {
 }
 
 function hexToRgb(h) {
-  const s = h.replace('#', '');
+  const s = String(h || '#000000').replace('#', '');
   const v = s.length === 3 ? s.split('').map(x => x + x).join('') : s;
   return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
 }
@@ -136,6 +152,7 @@ function contrastRatio(a, b) {
 }
 function moduleContrast(opts) {
   const bg = opts.transparent ? '#ffffff' : opts.bg;
-  const first = contrastRatio(opts.fg, bg);
-  return opts.gradient && opts.gradient !== 'none' ? Math.min(first, contrastRatio(opts.gradientTo, bg)) : first;
+  let worst = Math.min(contrastRatio(opts.fg, bg), contrastRatio(opts.eyeColor || opts.fg, bg));
+  if (opts.gradient && opts.gradient !== 'none') worst = Math.min(worst, contrastRatio(opts.gradientTo, bg));
+  return worst;
 }

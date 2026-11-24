@@ -37,35 +37,65 @@ let CFG = {
   printMm: 40, frame: 'none', logoSize: 18, transparent: false,
   gradient: 'none', gradientTo: '#19e5ff', historyEnabled: false, privateSession: false
 };
-function mergeKnownConfig(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
-  for (const key of Object.keys(CFG)) if (Object.prototype.hasOwnProperty.call(raw, key)) CFG[key] = raw[key];
+const CFG_DEFAULTS = Object.freeze(Object.assign({}, CFG));
+// Settings that belong to this person and this machine. A project file
+// someone sends you must never switch history on, end a private session or
+// flip the presentation mode.
+const PERSONAL_KEYS = ['presentationMode', 'trashTalk', 'historyEnabled', 'privateSession'];
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+const ENUMS = {
+  presentationMode: ['home', 'office'], module: ['square', 'rounded', 'dots'], eye: ['square', 'rounded', 'circle'],
+  ec: ['L', 'M', 'Q', 'H'], frame: ['none', 'plate', 'banner', 'pill'], gradient: ['none', 'horizontal', 'vertical', 'diagonal']
+};
+const RANGES = { margin: [0, 10], exportPx: [300, 4000], printMm: [10, 200], logoSize: [8, 30] };
+function normHex(v) {
+  let s = String(v || '').trim(); if (!s.startsWith('#')) s = '#' + s;
+  if (/^#[0-9a-f]{3}$/i.test(s)) s = '#' + s.slice(1).split('').map(x => x + x).join('');
+  return HEX_RE.test(s) ? s.toLowerCase() : null;
 }
-try { const s = localStorage.getItem(CFG_KEY); if (s) mergeKnownConfig(JSON.parse(s)); } catch (e) {}
-// Keep existing installations' cab-driver choice when upgrading to Office/Home.
-if (!['office', 'home'].includes(CFG.presentationMode)) CFG.presentationMode = CFG.trashTalk === false ? 'office' : 'home';
+/** Anything read from storage or a project file is untrusted: wrong types,
+ *  out-of-range numbers and unknown values fall back to the defaults. */
+function sanitizeConfig() {
+  for (const k of ['fg', 'bg', 'eyeColor', 'gradientTo']) CFG[k] = normHex(CFG[k]) || CFG_DEFAULTS[k];
+  for (const [k, list] of Object.entries(ENUMS)) if (!list.includes(CFG[k])) CFG[k] = CFG_DEFAULTS[k];
+  for (const [k, [lo, hi]] of Object.entries(RANGES)) { const n = Math.round(Number(CFG[k])); CFG[k] = Number.isFinite(n) ? clamp(n, lo, hi) : CFG_DEFAULTS[k]; }
+  for (const k of ['trashTalk', 'transparent', 'historyEnabled', 'privateSession']) CFG[k] = CFG[k] === true;
+}
+function mergeKnownConfig(raw, skip) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+  for (const key of Object.keys(CFG)) {
+    if (skip && skip.includes(key)) continue;
+    if (Object.prototype.hasOwnProperty.call(raw, key)) CFG[key] = raw[key];
+  }
+  sanitizeConfig();
+}
+try { const s = localStorage.getItem(CFG_KEY); if (s) { const raw = JSON.parse(s); mergeKnownConfig(raw); if (raw && !raw.presentationMode) CFG.presentationMode = raw.trashTalk === false ? 'office' : 'home'; } } catch (e) {}
+// A private session lasts until the app closes. It is never restored.
+CFG.privateSession = false;
 CFG.trashTalk = CFG.presentationMode === 'home';
 let saveTimer = null;
 function saveCfg() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }, 400);
+  if (privateSessionActive()) return;   // private means private: settings are not written either
+  saveTimer = setTimeout(() => { try { localStorage.setItem(CFG_KEY, JSON.stringify(Object.assign({}, CFG, { privateSession: false }))); } catch (e) {} }, 400);
 }
 function privateSessionActive() { return !!CFG.privateSession; }
 function clearLocalData() {
-  try { localStorage.removeItem(CFG_KEY); localStorage.removeItem(PROJECTS_KEY); localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  try { localStorage.removeItem(CFG_KEY); localStorage.removeItem(PROJECTS_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem('phuckqr.folds.v1'); } catch (e) {}
   lastHistorySignature = ''; renderProjects(); renderHistory(); announce('All locally saved projects and history were cleared.');
+  say('saved', 'Saved projects and activity cleared from this Mac.');
 }
 
 /* ---------- local activity ------------------------------------------------
    History is deliberately opt-in and easy to erase because QR payloads may
    contain Wi-Fi passwords, phone numbers, and private links. */
 let lastHistorySignature = '';
-function readHistory() { if (privateSessionActive()) return []; try { const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+function readHistory() { try { const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
 function writeHistory(history) { if (privateSessionActive()) return; try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 40))); } catch (e) {} }
 function historyWhen(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return ''; } }
 function historySnippet(s) { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > 70 ? x.slice(0, 69) + '…' : x; }
 function recordHistory(kind, data) {
-  if (!CFG.historyEnabled || !data || !data.payload) return;
+  if (!CFG.historyEnabled || privateSessionActive() || !data || !data.payload) return;
   const sig = kind + '|' + data.payload + '|' + (data.style || '');
   if (sig === lastHistorySignature) return;
   lastHistorySignature = sig;
@@ -88,8 +118,7 @@ function openHistory(id) {
    Named projects live locally. A .phuckqr export is deliberately plain JSON:
    durable, inspectable, and not hostage to this application. */
 function readProjects() {
-  if (privateSessionActive()) return [];
-  try { const p = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); return Array.isArray(p) ? p : []; }
+  try { const p = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); return Array.isArray(p) ? p.filter(x => x && typeof x === 'object' && x.id) : []; }
   catch (e) { return []; }
 }
 function writeProjects(projects) { if (privateSessionActive()) return false; try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); return true; } catch (e) { return false; } }
@@ -98,9 +127,10 @@ function projectPayload(name) {
   return {
     schema: PROJECT_SCHEMA, version: 1, name: safeProjectName(name) || 'Untitled QR',
     savedAt: new Date().toISOString(), typeId, values, rawOverride,
-    caption: $('caption').value, cfg: Object.assign({}, CFG), logoDataUrl
+    caption: $('caption').value, cfg: shareableCfg(), logoDataUrl
   };
 }
+function shareableCfg() { const c = Object.assign({}, CFG); PERSONAL_KEYS.forEach(k => delete c[k]); return c; }
 function projectFileName(name) { return (safeProjectName(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'phuck-qr-project') + '.phuckqr'; }
 function validateProject(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p) || p.schema !== PROJECT_SCHEMA || p.version !== 1 || !TYPES.some(t => t.id === p.typeId)) throw new Error('That is not a compatible Phuck QR project.');
@@ -116,39 +146,53 @@ function renderProjects() {
     const id = esc(p.id), date = p.savedAt ? new Date(p.savedAt).toLocaleString() : 'Unknown date';
     return `<div class="project-item"><div><div class="project-name">${esc(p.name || 'Untitled QR')}</div><div class="project-meta">${esc(p.typeId || 'text')} · ${esc(date)}</div></div><div class="project-actions"><button class="btn ghost" data-project-open="${id}">Open</button><button class="btn ghost" data-project-delete="${id}" title="Delete project">×</button></div></div>`;
   }).join('');
-  $('projectStatus').textContent = privateSessionActive() ? 'Private session: projects are not saved.' : (projects.length ? `${projects.length} saved project${projects.length === 1 ? '' : 's'} on this Mac.` : 'Nothing saved yet. Make something worth keeping.');
+  $('projectStatus').textContent = privateSessionActive() ? `Private session: nothing new is saved.${projects.length ? ' Your ' + projects.length + ' saved project' + (projects.length === 1 ? ' is' : 's are') + ' still here to open.' : ''}` : (projects.length ? `${projects.length} saved project${projects.length === 1 ? '' : 's'} on this Mac.` : 'Nothing saved yet. Make something worth keeping.');
+}
+/** Form values from a file: only known types, only plain text or on/off. */
+function cleanValues(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const t of TYPES) {
+    const v = raw[t.id]; if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+    const bag = {};
+    for (const f of t.fields) {
+      const x = v[f.id];
+      if (f.kind === 'check') { if (typeof x === 'boolean') bag[f.id] = x; }
+      else if (f.kind === 'select') { if (f.opts.some(o => o[0] === x)) bag[f.id] = x; }
+      else if (typeof x === 'string') bag[f.id] = x.slice(0, 4000);
+    }
+    out[t.id] = bag;
+  }
+  return out;
 }
 function loadProject(p) {
   validateProject(p);
   // Apply only the known configuration keys. Project files are portable input,
   // not a license to alter object prototypes or introduce hidden state.
-  mergeKnownConfig(p.cfg);
-  typeId = p.typeId; values = p.values || {}; rawOverride = typeof p.rawOverride === 'string' ? p.rawOverride : null;
-  $('caption').value = p.caption || '';
+  mergeKnownConfig(p.cfg, PERSONAL_KEYS);
+  typeId = p.typeId; values = cleanValues(p.values); rawOverride = typeof p.rawOverride === 'string' ? p.rawOverride : null;
+  $('caption').value = typeof p.caption === 'string' ? p.caption.slice(0, 48) : '';
   const apply = () => {
-    buildTypeGrid(); buildForm();
-    [['fg','fgHex'],['bg','bgHex'],['eyeColor','eyeHex'],['gradientTo','gradientToHex']].forEach(([k,hid]) => { const c = $(k), h = $(hid); c.value = CFG[k]; h.value = CFG[k].toUpperCase(); });
-    [['margin','marginVal',v => v + ' mod'],['exportPx','exportPxVal',v => v + ' px'],['printMm','printMmVal',v => v + ' mm'],['logoSize','logoSizeVal',v => v + '%']].forEach(([id,vid,fmt]) => { $(id).value = CFG[id]; $(vid).textContent = fmt(CFG[id]); });
-    $('transparent').checked = !!CFG.transparent; $('frame').value = CFG.frame || 'none'; $('gradient').value = CFG.gradient || 'none';
-    [['segModule','module'],['segEye','eye'],['segEc','ec']].forEach(([id,k]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(CFG[k])))));
+    buildTypeGrid(); buildForm(); resetRawEditor(); syncControls();
     $('logoClear').disabled = !logoImg; eyeColorPinned = CFG.eyeColor.toLowerCase() !== CFG.fg.toLowerCase(); saveCfg(); showTab('studio'); render();
   };
   logoImg = null; logoDataUrl = p.logoDataUrl || null;
   if (!logoDataUrl) return apply();
-  const img = new Image(); img.onload = () => { logoImg = img; apply(); }; img.onerror = () => { logoDataUrl = null; apply(); say('warn', 'The saved logo could not be read, so it was left out.'); }; img.src = logoDataUrl;
+  const img = new Image(); img.onload = () => { logoImg = img; apply(); }; img.onerror = () => { logoDataUrl = null; apply(); say('info', 'The saved logo could not be read, so it was left out.'); }; img.src = logoDataUrl;
 }
 function saveCurrentProject() {
   const name = safeProjectName($('projectName').value) || 'Untitled QR';
   const projects = readProjects(); const prior = projects.find(p => String(p.name).toLowerCase() === name.toLowerCase());
   const p = projectPayload(name); p.id = prior ? prior.id : (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
   const next = projects.filter(x => x.id !== p.id).concat(p);
-  if (!writeProjects(next)) { say('bad', 'Could not save locally. Download a project file instead.'); return; }
+  if (privateSessionActive()) { say('info', 'Private session is on, so nothing is saved. Download a project file instead.'); return; }
+  if (!writeProjects(next)) { say('oops', 'Could not save locally. Download a project file instead.'); return; }
   $('projectName').value = name; renderProjects(); say('saved', 'Project saved on this Mac.');
 }
 function exportProject() { const name = safeProjectName($('projectName').value) || fileStub(); download(new Blob([JSON.stringify(projectPayload(name), null, 2)], {type:'application/json'}), projectFileName(name)); say('saved', 'Portable project file downloaded.'); }
 function importProject(file) {
-  if (!file || file.size > MAX_PROJECT_BYTES) { say('bad', 'That project file is too large (2 MB maximum).'); return; }
-  const rd = new FileReader(); rd.onload = () => { try { const p = validateProject(JSON.parse(rd.result)); loadProject(p); $('projectName').value = p.name || ''; say('saved', 'Project opened.'); announce('Project opened.'); } catch (e) { say('bad', e.message || 'Could not read that project.'); } }; rd.readAsText(file);
+  if (!file || file.size > MAX_PROJECT_BYTES) { say('oops', 'That project file is too large (2 MB maximum).'); return; }
+  const rd = new FileReader(); rd.onload = () => { try { const p = validateProject(JSON.parse(rd.result)); loadProject(p); $('projectName').value = p.name || ''; say('saved', 'Project opened.'); announce('Project opened.'); } catch (e) { say('oops', e.message || 'Could not read that project.'); } }; rd.readAsText(file);
 }
 
 /* ---------- trash talk ---------------------------------------------------- */
@@ -204,11 +248,18 @@ const OFFICE = {
   saved: ["Saved locally. No account, no upload, no meeting required."]
 };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+// A specific message ("Fixed: …", "PNG saved") stays up for a few seconds
+// instead of being replaced by the routine verdict quip that follows it.
+let talkHoldUntil = 0;
+function autoSay(kind) { if (Date.now() >= talkHoldUntil) say(kind); }
 function say(kind, extra) {
   const el = $('talk');
+  if (extra) talkHoldUntil = Date.now() + 4000;
   const voice = CFG.presentationMode === 'home' ? TALK : OFFICE;
-  el.textContent = pick(voice[kind] || voice.busy || [PLAIN[kind] || '']) + (extra ? ' ' + extra : '');
-  el.className = 'talk' + (kind === 'bad' ? ' bad' : '');
+  // 'info' and 'oops' are plain messages with no wisecrack in front.
+  const quip = kind === 'info' || kind === 'oops' ? '' : pick(voice[kind] || voice.busy || [PLAIN[kind] || '']);
+  el.textContent = [quip, extra || ''].filter(Boolean).join(' ');
+  el.className = 'talk' + (kind === 'bad' || kind === 'oops' ? ' bad' : '');
   if (extra) announce(extra);
 }
 
@@ -220,6 +271,8 @@ const NAMES = {
   office: { full: 'PHRIENDLY QR', foot: 'Phriendly QR', mark: 'Phriendly <span class="qr">QR</span>',
             pdf: 'Phriendly PDF', heic: 'Phriendly Convert' },
 };
+
+function brandName() { return (CFG.presentationMode === 'home' ? NAMES.home : NAMES.office).foot; }
 
 function applyPresentationMode() {
   const home = CFG.presentationMode === 'home';

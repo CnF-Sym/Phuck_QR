@@ -4,7 +4,7 @@ PhuckQR remains a portable browser app, but this folder packages the same source
 
 ## Local app build
 
-On a Mac running macOS 13 or newer:
+On an Apple Silicon Mac running macOS 13 or newer:
 
 1. Install Xcode Command Line Tools: `xcode-select --install`.
 2. Make sure Node is installed.

@@ -1,10 +1,10 @@
 # Phuck QR ⚡
 
-**© 2026 CnF Works · [CnFWorks.com](https://cnfworks.com) · v1.4.1**
+**© 2026 CnF Works · [CnFWorks.com](https://cnfworks.com) · v1.5.0**
 
 A QR code factory that runs entirely on your machine. One HTML file. No account, no upload, no network call, no watermark, no expiry, no "3 free codes this month". Open it on a plane and it works exactly the same.
 
-Lives beside [Phuck PDF](https://github.com/CnF-Sym/Phuck_PDF) and [Phuck HEIC](https://github.com/CnF-Sym/Phuck_HEIC) in the CnF Works family of free tools for the file formats that get in the way.
+Part of the [CnF Works](https://cnfworks.com) family of free tools for the file formats that get in the way.
 
 ## Quick Start
 
@@ -30,19 +30,23 @@ The badge under the preview tells you where you stand:
 
 **Content types** — Link (with a UTM builder), plain text, Wi-Fi, contact card (vCard 3.0), email, SMS, phone, WhatsApp, place, calendar event. Every type is a proper form that compiles a real payload; the **Raw payload** panel shows you the exact string being encoded and lets you edit it by hand.
 
-**Look** — code and background colours, scan-checked horizontal / vertical / diagonal gradients, transparent background, square / rounded / dot modules, square / rounded / circle corner eyes, separate eye colour, centre logo with automatic error-correction bump to H, four frame styles, captions, quiet zone.
+**Quick looks** — eight one-click styles (Classic, Arcade, Bubblegum, Slime, Cyber, Sunset, Comic, Grape). Every one is in the test suite and has to scan clean.
+
+**Fix it for me** — shows up when a design won't scan or is cutting it close. It changes as little as it can (wider quiet zone, a deeper shade of *your* colour, a smaller logo…), re-checks after every step, and tells you exactly what it changed. Black-on-white is the last resort, not the first move.
+
+**Look** — code and background colours, scan-checked horizontal / vertical / diagonal gradients, transparent background, square / rounded / dot modules, square / rounded / circle corner eyes, separate eye colour, centre logo with automatic error-correction bump to H, four frame styles, captions that shrink to fit instead of running off the edge, quiet zone. Logos keep their shape — a wide logo stays wide.
 
 **Print & precision** — error correction, PNG size up to 4000 px, and a physical print readout with module size, effective DPI, a recommended minimum width, and Excellent/Good/Caution/Poor guidance. Test the actual printed code before a print run.
 
 **Exports** — PNG, true vector SVG, print PDF with crop marks, and a sticker-sheet PDF that fills a page with the same code. All vector, all watermark-free.
 
-**Batch** — paste a list or drop a CSV (`name,payload`), get a ZIP of PNGs, SVGs, a contact-sheet PDF and a `manifest.csv` recording which rows verified and which failed. No row limit, no upload, no plan.
+**Batch** — paste a list or drop a CSV (`name,payload`, either order; quoted cells can hold commas and line breaks), get a ZIP of PNGs, SVGs, a contact-sheet PDF and a `manifest.csv` recording which rows verified, which failed and why. Stop it any time and keep what's done. No row limit, no upload, no plan.
 
 **Projects** — name and save complete QR setups on the Mac, then reopen, replace or delete them later. Download a portable, plain-text `.phuckqr` project to back it up or move it to another machine; it preserves payload forms, style, caption and any selected logo.
 
 **Decode** — drop any QR image (or paste one with ⌘V) to read it back. Check the artwork your designer sent back still scans, or see where a stranger's code actually goes before your phone opens it.
 
-**Activity** — created and decoded QR history is off by default. You can opt in, clear it at any time, or use a private session. Saved projects require an explicit save.
+**Activity** — created and decoded QR history is off by default. You can opt in, clear it at any time, or use a private session: while it's on, nothing new is written (projects, history or settings), nothing already saved is touched, and it switches itself off when the app closes. Saved projects require an explicit save. A project file someone sends you carries the design only — it can never turn history on or change your mode.
 
 **Link preview** — decoded web links show the actual target domain before opening. The app flags plain HTTP, unusual ports, IP-address links, embedded login text, and punycode/lookalike domain syntax. This is an offline address check, not a fake promise that a website is malware-free.
 
@@ -60,7 +64,9 @@ If you want a code that works even if your host vanishes, don't use that tab —
 
 ## Keyboard
 
-`⌘S` PNG · `⌘⇧S` SVG · `⌘P` PDF · `⌘⇧O` import a project · `⌘V` paste an image straight into Decode.
+`⌘S` PNG · `⌘⇧S` SVG · `⌘P` PDF · `⌘O` decode an image file · `⌘⇧O` import a project · `⌘V` paste an image straight into Decode.
+
+Every export, including the shortcuts, goes through the scan check. A code that won't scan can't be saved.
 
 ## Office / Home
 
@@ -126,6 +132,7 @@ PhuckQR/
   tests/
     verify.js             round-trip + geometry checks
     exports.js            drives the real UI, validates real files
+    behaviour.js          quick looks, Fix it for me, privacy, CSV, export gate
 ```
 
 ## Tests
@@ -134,6 +141,7 @@ PhuckQR/
 npm install playwright && npx playwright install chromium
 node tests/verify.js     # every payload type × every style, generated then decoded back
 node tests/exports.js    # clicks the real buttons, checks the PNG/SVG/PDF/ZIP that come out
+node tests/behaviour.js  # quick looks, Fix it for me, captions, private session, CSV, export gate
 ```
 
 `verify.js` builds every payload type in every module/eye/frame combination, sweeps error correction and quiet zone, and decodes each one back out of the rendered pixels. `exports.js` drives the actual interface, captures the actual downloads, and confirms the PDF opens, the ZIP unpacks and the exported PNG round-trips through the app's own decoder. The test scripts use Playwright's installed Chromium rather than a machine-specific browser path.

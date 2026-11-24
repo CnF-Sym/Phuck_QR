@@ -32,6 +32,23 @@ function describe(d) {
   if (/^https?:\/\//i.test(d)) return 'Web link';
   return 'Plain text';
 }
+/** A readable summary for the formats people actually scan. */
+function friendly(d) {
+  const rows = [];
+  const wifi = /^WIFI:/i.test(d) ? d.slice(5) : null;
+  if (wifi !== null) {
+    const field = (k) => { const m = new RegExp('(?:^|;)' + k + ':((?:\\\\.|[^;])*)', 'i').exec(wifi); return m ? m[1].replace(/\\(.)/g, '$1') : ''; };
+    rows.push(['Network', field('S')], ['Password', field('P') || '(none)'], ['Security', field('T') || 'WPA']);
+  } else if (/^BEGIN:VCARD/i.test(d)) {
+    const get = (k) => { const m = new RegExp('^' + k + '(?:;[^:]*)?:(.*)$', 'im').exec(d); return m ? m[1].replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ') : ''; };
+    rows.push(['Name', get('FN')], ['Company', get('ORG')], ['Phone', get('TEL')], ['Email', get('EMAIL')]);
+  } else if (/^BEGIN:VEVENT/i.test(d)) {
+    const get = (k) => { const m = new RegExp('^' + k + '(?:;[^:]*)?:(.*)$', 'im').exec(d); return m ? m[1] : ''; };
+    rows.push(['Event', get('SUMMARY')], ['Starts', get('DTSTART')], ['Where', get('LOCATION')]);
+  }
+  const shown = rows.filter(r => r[1]);
+  return shown.length ? `<dl class="facts">${shown.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '';
+}
 function urlSafety(raw) {
   try {
     const u = new URL(raw), flags = [];
@@ -59,6 +76,7 @@ function showDecode(data, message) {
   const safetyHtml = safety ? `<div class="safety ${safety.safe ? 'safe' : 'risk'}"><div class="safety-label">${safety.safe ? 'Link preview' : 'Check this link'}</div><div><b>${esc(safety.host)}</b>${safety.flags.length ? ' · ' + esc(safety.flags.join(' · ')) : ' · no basic offline warnings'}</div><div class="hint">This checks the address itself on your Mac. It does not claim the website is safe or inspect its contents.</div></div>` : '';
   el.innerHTML = `<div class="result">
       <span class="kind">${esc(describe(data))}</span>
+      ${friendly(data)}
       <div class="payload">${esc(data)}</div>
       ${safetyHtml}
       <div class="btn-row" style="margin-top:13px">
@@ -68,7 +86,7 @@ function showDecode(data, message) {
       </div>
       <div class="hint">Nothing was uploaded to check this. It was decoded on this machine.</div>
     </div>`;
-  $('decCopy').onclick = () => navigator.clipboard.writeText(data);
+  $('decCopy').onclick = () => copyText(data, 'Payload copied.');
   $('decStudio').onclick = () => {
     setType('text');
     values.text = { text: data };

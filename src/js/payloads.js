@@ -12,7 +12,11 @@ const F = {
 const escField = (s) => String(s || '').replace(/([\\;,:"])/g, '\\$1');
 const vc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([;,])/g, '\\$1');
 const ical = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([;,])/g, '\\$1');
-const icalDate = (s) => s ? s.replace(/[-:]/g, '').replace(/\.\d+/, '') + '00' : '';
+// datetime-local gives 2026-09-01T19:00 or 2026-09-01T19:00:30 — iCal wants 20260901T190000.
+const icalDate = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(String(s || ''));
+  return m ? `${m[1]}${m[2]}${m[3]}T${m[4]}${m[5]}${m[6] || '00'}` : '';
+};
 
 /* Line icons, drawn in currentColor so they pick up the chip's active state. */
 const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -97,7 +101,8 @@ const TYPES = [
       if (!v.first && !v.last && !v.org) return '';
       const L = ['BEGIN:VCARD', 'VERSION:3.0'];
       L.push('N:' + vc(v.last) + ';' + vc(v.first) + ';;;');
-      L.push('FN:' + vc([v.first, v.last].filter(Boolean).join(' ')));
+      // FN is required by vCard 3.0; a company-only card still needs a display name.
+      L.push('FN:' + vc([v.first, v.last].filter(Boolean).join(' ') || v.org));
       if (v.org) L.push('ORG:' + vc(v.org));
       if (v.title) L.push('TITLE:' + vc(v.title));
       if (v.phone) L.push('TEL;TYPE=CELL:' + vc(v.phone));
@@ -120,7 +125,7 @@ const TYPES = [
       const q = [];
       if (v.subject) q.push('subject=' + encodeURIComponent(v.subject));
       if (v.body) q.push('body=' + encodeURIComponent(v.body));
-      return 'mailto:' + v.to + (q.length ? '?' + q.join('&') : '');
+      return 'mailto:' + v.to.trim().replace(/\s+/g, '') + (q.length ? '?' + q.join('&') : '');
     },
     stub: (v) => 'email-' + (v.to || '').split('@')[0]
   },
@@ -167,9 +172,9 @@ const TYPES = [
       F.text('loc', 'Location', '1 Neon Street, Brooklyn'), F.area('desc', 'Description', '')
     ],
     build(v) {
-      if (!v.title || !v.start) return '';
+      if (!v.title || !icalDate(v.start)) return '';
       const L = ['BEGIN:VEVENT', 'SUMMARY:' + ical(v.title), 'DTSTART:' + icalDate(v.start)];
-      if (v.end) L.push('DTEND:' + icalDate(v.end));
+      if (icalDate(v.end) && v.end > v.start) L.push('DTEND:' + icalDate(v.end));
       if (v.loc) L.push('LOCATION:' + ical(v.loc));
       if (v.desc) L.push('DESCRIPTION:' + ical(v.desc));
       L.push('END:VEVENT');
@@ -193,7 +198,6 @@ function buildTypeGrid() {
 
 function buildForm() {
   const t = typeDef();
-  values = values[t.id] ? values : values;
   const v = (values[t.id] = values[t.id] || {});
   const rows = [];
   let pending = [];
@@ -243,5 +247,5 @@ function fileStub() {
   const t = typeDef();
   let s = (t.stub ? t.stub(values[t.id] || {}) : '') || payload();
   s = String(s).replace(/^https?:\/\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
-  return (s || 'phuck-qr').slice(0, 46);
+  return (s || 'qr-code').slice(0, 46);
 }
