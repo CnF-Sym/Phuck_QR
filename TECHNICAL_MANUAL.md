@@ -38,3 +38,9 @@ vendor/  fonts/  assets/       third-party pieces and branding
 The 1.5.0 Swift wrapper changes (Edit/Window menus, file pickers, clipboard, `.phuckqr` opening) have not been compiled and clicked through. Signing, notarization, stapling and checksum are still open. See `OPEN-ISSUES.md`. A public repo exists (`CnF-Sym/Phuck_QR`).
 
 (Written Nov 27 2026 from the source and the existing README / OPEN-ISSUES. The user-facing steps are in `README.md`. Release blockers are tracked in `OPEN-ISSUES.md`.)
+
+> **Live facts** (where it runs, whether it's signed, network use, where its keys live): see GYST's program register (GYST → Settings → Storage → Open program register). It is generated from the Mac, so it stays current. This manual keeps the *why*.
+
+## Where things live (standard: GYST/Docs/Program Standards.md)
+
+**Outside CnF-Libraries-Installs:** nothing it keeps. It holds no keys or secrets. On quit it removes what macOS drops in `~/Library` under its bundle ID (`CnFLibraries.removeSystemLeftovers`); macOS may recreate a tiny empty preferences file, which never grows.
