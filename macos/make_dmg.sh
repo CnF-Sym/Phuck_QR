@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packages the already signed + notarized dist/PhuckQR.app into a DMG in
 # Releases/, then signs, notarizes and staples the DMG itself.
-# Run by "Release Phuck QR.command" after release.command has signed the app.
+# Run by "Build Phuck QR.command" after release.command has signed the app.
 #
 # Dec 6, 2026: this used to rebuild the app first, which replaced the signed,
 # notarized app with a fresh ad-hoc one right before packaging it. It now
@@ -14,9 +14,9 @@ VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 mkdir -p "$ROOT/Releases"
 DMG="$ROOT/Releases/PhuckQR-$VERSION.dmg"
 
-[ -d "$APP" ] || { echo "No $APP. Run Release Phuck QR.command." >&2; exit 1; }
+[ -d "$APP" ] || { echo "No $APP. Run Build Phuck QR.command." >&2; exit 1; }
 xcrun stapler validate "$APP" >/dev/null 2>&1 \
-  || { echo "REFUSING TO PACKAGE: $APP isn't notarized and stapled. Run Release Phuck QR.command." >&2; exit 1; }
+  || { echo "REFUSING TO PACKAGE: $APP isn't notarized and stapled. Run Build Phuck QR.command." >&2; exit 1; }
 IDENTITY="${CODESIGN_IDENTITY:-$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=\(Developer ID Application: .*\)$/\1/p' | head -n 1)}"
 case "$IDENTITY" in
   "Developer ID Application: "*) ;;

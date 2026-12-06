@@ -1,51 +1,71 @@
-#!/bin/bash
-# Release Phuck QR.command — the one command for a new Phuck QR build.
-# Builds the app, signs + notarizes it with the shared release.command, then
-# puts a versioned copy in Releases/PhuckQR-<version>.dmg.
-# It never publishes. Run "Publish Release.command" when you're ready.
-# (Retired Dec 6, 2026 and moved to _to_delete/: Build PhuckQR App.command, Make PhuckQR DMG.command, Make PhuckQR ZIP.command.)
-CNF_SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"   # for the sign + notarize step at the end
+#!/bin/zsh
+# Release Phuck QR.command — puts the built release up on GitHub for download.
+# Run "Build Phuck QR.command" first. When GYST runs this there's no keyboard:
+# every question gets its default answer (no), and nothing waits for a key.
+if [[ ! -t 0 ]]; then read() { builtin read "$@" 2>/dev/null; return 0; }; fi
+# Double-clickable GitHub release for PHUCK QR.
+# Uploads the DMG and the standalone HTML so the website's permanent
+# "latest/download" links resolve to this release.
+set -e
 cd "$(dirname "$0")"
-./macos/build_macos_app.sh; CNF_BUILD_STATUS=$?
-# ── Sign + notarize (CnF: every build ends signed) ──────────────────────────────────────────────────────
-# Runs the shared release.command (found in this folder or any folder above it) on the app this build just
-# made: Developer ID signature, Apple notarization, staple, and a zip beside the app (the zip to carry to the
-# Mac mini). Needs internet; Apple usually answers in 1–5 minutes.
-# CNF_SKIP_RELEASE=1 skips it for a quick test build (the app is then only ad-hoc signed).
-CNF_BUILT_APP="$CNF_SCRIPT_DIR/dist/PhuckQR.app"
-CNF_RELEASE_OK=0
-if [ "${CNF_BUILD_STATUS:-0}" != 0 ]; then
-  echo; echo "The build failed, so nothing was signed."
-elif [ -n "${CNF_SKIP_RELEASE:-}" ]; then
-  echo; echo "Signing skipped (CNF_SKIP_RELEASE is set). Run release.command on the app before it leaves this Mac."
+
+REPO="CnF-Sym/Phuck_QR"
+VERSION="$(tr -d '[:space:]' < VERSION)"
+TAG="v$VERSION"
+
+echo "=== PHUCK QR $TAG → GitHub Releases ==="
+
+if ! command -v gh >/dev/null 2>&1; then
+    echo "GitHub CLI is not installed. Install it with:"
+    echo "    brew install gh   &&   gh auth login"
+    echo
+    echo "Or upload by hand at https://github.com/$REPO/releases/new"
+    read -r "?Press Return to close..."
+    exit 1
+fi
+
+if ! gh auth status >/dev/null 2>&1; then
+    echo "Not signed in. Run:  gh auth login"
+    read -r "?Press Return to close..."
+    exit 1
+fi
+
+DMG="Releases/PhuckQR-$VERSION.dmg"
+if [ ! -f "$DMG" ]; then
+    echo "No DMG found at $DMG"
+    echo "Double-click 'Build Phuck QR.command' first, then run this again."
+    read -r "?Press Return to close..."
+    exit 1
+fi
+
+# IMPORTANT: the asset filename must NOT change between releases. The website
+# links to .../releases/latest/download/PhuckQR.dmg, which matches on name --
+# a versioned filename would break every link on the site.
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+cp "$DMG" "$STAGE/PhuckQR.dmg"
+cp PhuckQR.html "$STAGE/PhuckQR.html"
+( cd "$STAGE" && shasum -a 256 PhuckQR.dmg PhuckQR.html > SHA256SUMS.txt )
+
+NOTES="RELEASE_NOTES_v$VERSION.md"
+[ -f "$NOTES" ] || NOTES=""
+
+echo "Publishing $TAG ..."
+if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+    echo "Release $TAG exists — replacing its files."
+    gh release upload "$TAG" "$STAGE"/* --repo "$REPO" --clobber
 else
-  CNF_RELEASE=""; CNF_D="$CNF_SCRIPT_DIR"
-  while [ -n "$CNF_D" ] && [ "$CNF_D" != "/" ]; do
-    if [ -f "$CNF_D/release.command" ]; then CNF_RELEASE="$CNF_D/release.command"; break; fi
-    CNF_D="$(dirname "$CNF_D")"
-  done
-  if [ -z "$CNF_RELEASE" ]; then
-    echo; echo "NOT SIGNED: release.command wasn't found in this folder or any folder above it."
-  elif [ ! -d "$CNF_BUILT_APP" ]; then
-    echo; echo "NOT SIGNED: the build didn't leave an app at $CNF_BUILT_APP"
-  else
-    echo; echo "=== Signing + notarizing with $CNF_RELEASE ==="
-    if CNF_NO_PAUSE=1 /bin/bash "$CNF_RELEASE" "$CNF_BUILT_APP"; then
-      CNF_RELEASE_OK=1
+    if [ -n "$NOTES" ]; then
+        gh release create "$TAG" "$STAGE"/* --repo "$REPO" \
+            --title "Phuck QR $VERSION" --notes-file "$NOTES"
     else
-      echo; echo "NOT SIGNED: release.command failed (its reason is above). The app is built but only ad-hoc signed."
+        gh release create "$TAG" "$STAGE"/* --repo "$REPO" \
+            --title "Phuck QR $VERSION" --generate-notes
     fi
-  fi
 fi
 
-
-if [ "${CNF_RELEASE_OK:-0}" = 1 ]; then
-  echo; echo "=== Making the DMG ==="
-  if ./macos/make_dmg.sh; then
-    echo; echo "Done: $CNF_SCRIPT_DIR/Releases/PhuckQR-$(tr -d '[:space:]' < "$CNF_SCRIPT_DIR/VERSION").dmg"
-  else
-    echo; echo "DMG FAILED (reason above). The signed app is in dist/, nothing new in Releases/."
-  fi
-fi
-echo ""
-read -n 1 -s -r -p "Press any key to close."
+echo
+echo "=== Done. These links are now live and never need updating: ==="
+echo "  https://github.com/$REPO/releases/latest/download/PhuckQR.dmg"
+echo "  https://github.com/$REPO/releases/latest/download/PhuckQR.html"
+read -r "?Press Return to close..."

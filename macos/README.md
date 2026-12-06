@@ -8,14 +8,14 @@ On an Apple Silicon Mac running macOS 13 or newer:
 
 1. Install Xcode Command Line Tools: `xcode-select --install`.
 2. Make sure Node is installed.
-3. Double-click **Release Phuck QR.command** (set `CNF_SKIP_RELEASE=1` for an unsigned local build).
+3. Double-click **Build Phuck QR.command** (set `CNF_SKIP_RELEASE=1` for an unsigned local build).
 4. Open `dist/PhuckQR.app`.
 
 The native wrapper loads only the bundled local app files. Downloads receive normal Mac Save dialogs. Links the user deliberately opens leave the app and use the normal browser.
 
 ## Public release build
 
-Double-click **Release Phuck QR.command**. It builds the app, signs and notarizes it with the shared `release.command`, then runs `macos/make_dmg.sh`, which packages that signed app (it never rebuilds it) and signs, notarizes and staples the DMG. For notarization, also set `NOTARY_PROFILE` to an existing `notarytool` keychain profile. The script creates:
+Double-click **Build Phuck QR.command**. It builds the app, signs and notarizes it with the shared `release.command`, then runs `macos/make_dmg.sh`, which packages that signed app (it never rebuilds it) and signs, notarizes and staples the DMG. For notarization, also set `NOTARY_PROFILE` to an existing `notarytool` keychain profile. The script creates:
 
 - `dist/PhuckQR.app`
 - `Releases/PhuckQR-<version>.dmg`

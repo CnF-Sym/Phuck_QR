@@ -18,12 +18,13 @@
       "say": "RELEASE_NOTES_v{version}.md becomes the GitHub release notes"
     }
   ],
-  "release": {
-    "command": "Release Phuck QR.command",
+  "check": "Check Phuck QR.command",
+  "build": {
+    "command": "Build Phuck QR.command",
     "output": "Releases/PhuckQR-{version}.dmg"
   },
-  "publish": {
-    "command": "Publish Release.command",
+  "release": {
+    "command": "Release Phuck QR.command",
     "github": "CnF-Sym/Phuck_QR",
     "tag": "v{version}",
     "asset": "PhuckQR.dmg"
