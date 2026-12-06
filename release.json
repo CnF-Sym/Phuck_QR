@@ -1,0 +1,60 @@
+{
+  "gyst": 1,
+  "name": "Phuck QR",
+  "about": "Read by GYST's Releases page. See GYST's Technical Manual, 'Release manifests'. PhuckQR.html is rebuilt from VERSION by build.js, so it isn't listed as a version file.",
+  "versionFiles": [
+    {
+      "file": "VERSION",
+      "pattern": "{version}"
+    },
+    {
+      "file": "macos/Info.plist",
+      "pattern": "<key>CFBundleShortVersionString</key>{ws}<string>{version}</string>"
+    }
+  ],
+  "notes": [
+    {
+      "file": "RELEASE_NOTES_v{version}.md",
+      "say": "RELEASE_NOTES_v{version}.md becomes the GitHub release notes"
+    }
+  ],
+  "release": {
+    "command": "Release Phuck QR.command",
+    "output": "Releases/PhuckQR-{version}.dmg"
+  },
+  "publish": {
+    "command": "Publish Release.command",
+    "github": "CnF-Sym/Phuck_QR",
+    "tag": "v{version}",
+    "asset": "PhuckQR.dmg"
+  },
+  "sites": [
+    {
+      "domain": "cnfworks.com",
+      "copy": [
+        {
+          "from": "PhuckQR.html",
+          "to": "downloads/PhuckQR.html",
+          "url": "/downloads/PhuckQR.html"
+        }
+      ],
+      "labels": [
+        {
+          "file": "software.html",
+          "url": "/software",
+          "pattern": "\"name\":\"Phuck QR\"{any}\"softwareVersion\":\"{version}\""
+        },
+        {
+          "file": "software.html",
+          "url": "/software",
+          "pattern": "<dt>Browser version</dt><dd>{version}</dd>"
+        },
+        {
+          "file": "qr.html",
+          "url": "/qr",
+          "pattern": "const APP_VERSION = '{version}'"
+        }
+      ]
+    }
+  ]
+}
