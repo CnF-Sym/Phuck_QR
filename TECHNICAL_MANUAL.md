@@ -35,7 +35,7 @@ vendor/  fonts/  assets/       third-party pieces and branding
 `tests/verify.js` (134 checks in Chromium, passing), `tests/exports.js` (every export format generated and inspected), `tests/behaviour.js`. Run with Playwright installed.
 
 ## 7. Known loose ends
-The 1.5.0 Swift wrapper changes (Edit/Window menus, file pickers, clipboard, `.phuckqr` opening) have not been compiled and clicked through. Signing, notarization, stapling and checksum are still open. See `OPEN-ISSUES.md`. A public repo exists (`CnF-Sym/Phuck_QR`).
+1.5.0 is built, Developer ID signed, notarized and stapled (`dist/`, Nov 24 2026). Still open: one manual click-through of the wrapper's menus, pickers, clipboard and `.phuckqr` opening, plus the QA lists in `OPEN-ISSUES.md`. A public repo exists (`CnF-Sym/Phuck_QR`).
 
 (Written Nov 27 2026 from the source and the existing README / OPEN-ISSUES. The user-facing steps are in `README.md`. Release blockers are tracked in `OPEN-ISSUES.md`.)
 

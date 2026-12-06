@@ -54,6 +54,9 @@ fs.writeFileSync(path.join(runtime, 'css/app.css'), css);
 fs.writeFileSync(path.join(runtime, 'vendor/qr-libs.js'), vendor);
 for (const name of scripts) fs.writeFileSync(path.join(runtime, `js/${name}.js`), js[name]);
 fs.cpSync(path.join(ROOT, 'fonts'), path.join(runtime, 'fonts'), { recursive: true });
+// Third-party notices ride along in the Mac app (the portable file carries them in its banner).
+fs.copyFileSync(path.join(ROOT, 'vendor', 'LICENSES.txt'), path.join(runtime, 'vendor', 'LICENSES.txt'));
+fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(runtime, 'LICENSE.txt'));
 
 // Function replacers: the inlined code is full of $ signs that a string
 // replacement would treat as patterns ($&, $', $1).
