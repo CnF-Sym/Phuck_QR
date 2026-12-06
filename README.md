@@ -103,7 +103,7 @@ No npm install, bundler, or network is needed. `build.js` creates the standalone
 
 ## Releasing
 
-`Build PhuckQR App.command` produces an ad-hoc signed app, which is fine locally. **A public release must be Developer ID signed and notarized**, or macOS tells people the app is damaged and most of them stop there:
+`Release Phuck QR.command` builds, signs and notarizes the app and makes the notarized DMG in `Releases/`. **A public release must be Developer ID signed and notarized**, or macOS tells people the app is damaged and most of them stop there:
 
 ```bash
 export CODESIGN_IDENTITY="Developer ID Application: YOUR NAME (TEAMID)"
@@ -113,7 +113,7 @@ export NOTARY_PROFILE=cnfworks
 
 ## Native Mac app and DMG
 
-The portable HTML file is still the simplest version, but the repository now includes a zero-dependency Cocoa/WebKit wrapper in `macos/`. On a Mac, double-click **Build PhuckQR App.command** to create `dist/PhuckQR.app`, or **Make PhuckQR DMG.command** for a drag-to-Applications DMG. See `macos/README.md` for signing and notarization.
+The portable HTML file is still the simplest version, but the repository now includes a zero-dependency Cocoa/WebKit wrapper in `macos/`. On a Mac, double-click **Release Phuck QR.command** to create `dist/PhuckQR.app`, or **Make PhuckQR DMG.command** for a drag-to-Applications DMG. See `macos/README.md` for signing and notarization.
 
 ```
 PhuckQR/

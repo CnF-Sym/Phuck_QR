@@ -26,10 +26,10 @@ if ! gh auth status >/dev/null 2>&1; then
     exit 1
 fi
 
-DMG="dist/PhuckQR-$VERSION.dmg"
+DMG="Releases/PhuckQR-$VERSION.dmg"
 if [ ! -f "$DMG" ]; then
     echo "No DMG found at $DMG"
-    echo "Double-click 'Make PhuckQR DMG.command' first, then run this again."
+    echo "Double-click 'Release Phuck QR.command' first, then run this again."
     read -r "?Press Return to close..."
     exit 1
 fi

@@ -28,3 +28,7 @@ fonts/_licences-and-receipts/
 # Test output
 tests/out/
 tests/shot-*.png
+
+# Finished release files (made by the Release command) and things set aside to delete
+Releases/
+_to_delete/
